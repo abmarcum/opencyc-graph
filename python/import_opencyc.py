@@ -25,16 +25,13 @@ SOFTWARE.
 import gzip
 import logging
 import re
+import argparse
+import sys
 from collections import defaultdict
-from rdflib import Graph, URIRef, Literal
+from urllib.parse import quote
+from rdflib import Graph, URIRef, Literal, Namespace
+from rdflib.namespace import RDF, RDFS, OWL
 from neo4j import GraphDatabase
-
-# --- Configuration ---
-FILE_PATH = '../opencyc-src/opencyc-latest.owl.gz'
-NEO4J_URI = "bolt://192.168.1.196:7687"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "helloworld"
-BATCH_SIZE = 5000  
 
 # Suppress rdflib's noisy datatype conversion errors
 logging.getLogger("rdflib.term").setLevel(logging.CRITICAL)
@@ -79,13 +76,57 @@ def insert_edges_batch(tx, rel_type, batch):
     """
     tx.run(query, batch=batch)
 
+# --- RDF Export Function ---
+
+def export_converted_rdf(final_nodes, remapped_edges, output_path):
+    print(f"\n--- Exporting converted data to RDF ({output_path}) ---")
+    out_g = Graph()
+    
+    # Define a clean custom namespace for the English data
+    CYC = Namespace("http://opencyc.org/converted/")
+    out_g.bind("cyc", CYC)
+    
+    def make_uri(name):
+        """Creates a safe URI from plain English strings."""
+        safe_name = quote(name.replace(' ', '_'))
+        return CYC[safe_name]
+        
+    print("   Adding nodes to local RDF graph...")
+    for node in final_nodes:
+        subj = make_uri(node["name"])
+        out_g.add((subj, RDFS.label, Literal(node["name"])))
+        
+        for k, v in node["properties"].items():
+            # Skip internal routing variables we used during processing
+            if k in ["guid", "_resolved_name"]: 
+                continue
+                
+            # Re-split our piped multi-values so they are proper individual RDF triples
+            values = str(v).split(" | ")
+            prop_uri = CYC[clean_key(k)]
+            
+            for val in values:
+                out_g.add((subj, prop_uri, Literal(val.strip())))
+                
+    print("   Adding edges to local RDF graph...")
+    for rel_type, edges in remapped_edges.items():
+        pred = CYC[clean_key(rel_type)]
+        for edge in edges:
+            subj = make_uri(edge["source"])
+            obj = make_uri(edge["target"])
+            out_g.add((subj, pred, obj))
+            
+    print("   Serializing graph to disk (this may take a minute)...")
+    out_g.serialize(destination=output_path, format='turtle')
+    print("   RDF Export Complete!")
+
 # --- Main Extraction and Ingestion ---
 
-def ingest_ontology():
+def ingest_ontology(args):
     g = Graph()
-    print(f"1. Decompressing and parsing '{FILE_PATH}'...")
+    print(f"\n1. Decompressing and parsing '{args.input_file}'...")
     
-    with gzip.open(FILE_PATH, 'rb') as f:
+    with gzip.open(args.input_file, 'rb') as f:
         g.parse(file=f, format='xml')
         
     print(f"   Done! Loaded {len(g)} triples into memory.\n")
@@ -217,26 +258,62 @@ def ingest_ontology():
         })
 
     print(f"   Done! Found {len(final_nodes)} distinct concepts and {sum(len(v) for v in remapped_edges.values())} relationships.\n")
-    print("3. Connecting to Neo4j and writing data...")
 
-    with GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD)) as driver:
-        with driver.session() as session:
-            session.execute_write(setup_database)
-            
-            total_node_batches = (len(final_nodes) // BATCH_SIZE) + 1
-            
-            for i, batch in enumerate(chunker(final_nodes, BATCH_SIZE), 1):
-                session.execute_write(insert_nodes_batch, batch)
-                print(f"   -> Wrote Node Batch {i}/{total_node_batches}")
+    if args.do_neo4j:
+        print("--- Connecting to Neo4j and writing data ---")
+        with GraphDatabase.driver(args.neo4j_uri, auth=(args.neo4j_user, args.neo4j_password)) as driver:
+            with driver.session() as session:
+                session.execute_write(setup_database)
+                
+                total_node_batches = (len(final_nodes) // args.batch_size) + 1
+                
+                print("   Writing Nodes...")
+                for i, batch in enumerate(chunker(final_nodes, args.batch_size), 1):
+                    session.execute_write(insert_nodes_batch, batch)
+                    print(f"   -> Wrote Node Batch {i}/{total_node_batches}")
 
-            print("\n4. Writing Relationships...")
-            for rel_type, edges in remapped_edges.items():
-                total_edge_batches = (len(edges) // BATCH_SIZE) + 1
-                for i, batch in enumerate(chunker(edges, BATCH_SIZE), 1):
-                    session.execute_write(insert_edges_batch, rel_type, batch)
-                print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
+                print("   Writing Relationships...")
+                for rel_type, edges in remapped_edges.items():
+                    total_edge_batches = (len(edges) // args.batch_size) + 1
+                    for i, batch in enumerate(chunker(edges, args.batch_size), 1):
+                        session.execute_write(insert_edges_batch, rel_type, batch)
+                    print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
+    else:
+        print("--- Skipping Neo4j export ---")
+
+    if args.do_rdf:
+        export_converted_rdf(final_nodes, remapped_edges, args.rdf_output)
+    else:
+        print("\n--- Skipping RDF export ---")
 
     print("\nExtraction and Ingestion Complete!")
 
 if __name__ == "__main__":
-    ingest_ontology()
+    parser = argparse.ArgumentParser(description="Process and export the OpenCyc ontology.")
+    
+    # Export Target Flags
+    parser.add_argument('--neo4j', action='store_true', help="Export the parsed data to the configured Neo4j database")
+    parser.add_argument('--rdf', action='store_true', help="Export the parsed data to a serialized RDF (Turtle) file")
+    parser.add_argument('--all', action='store_true', help="Export to all available targets (Neo4j and RDF)")
+
+    # Configuration Arguments
+    parser.add_argument('--input-file', default='../opencyc-src/opencyc-latest.owl.gz', help="Path to the input OpenCyc OWL file")
+    parser.add_argument('--rdf-output', default='../export/opencyc-converted.ttl', help="Path to save the exported RDF TTL file")
+    parser.add_argument('--neo4j-uri', default='bolt://192.168.1.196:7687', help="Neo4j connection URI")
+    parser.add_argument('--neo4j-user', default='neo4j', help="Neo4j username")
+    parser.add_argument('--neo4j-password', default='helloworld', help="Neo4j password")
+    parser.add_argument('--batch-size', type=int, default=5000, help="Batch size for Neo4j write operations")
+
+    args = parser.parse_args()
+
+    # Determine final export flags
+    args.do_neo4j = args.neo4j or args.all
+    args.do_rdf = args.rdf or args.all
+
+    # If no specific target was requested, default to Neo4j only
+    if not args.do_neo4j and not args.do_rdf:
+        print("No export target specified. Defaulting to Neo4j export only.")
+        args.do_neo4j = True
+        args.do_rdf = False
+
+    ingest_ontology(args)
