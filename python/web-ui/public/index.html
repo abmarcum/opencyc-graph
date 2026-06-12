@@ -111,7 +111,7 @@ SOFTWARE.
         </div>
 
         <div class="control-section">
-            <input type="text" id="search-input" placeholder="Search concept (e.g., Human)..." onkeypress="handleKeyPress(event)">
+            <input type="text" id="search-input" placeholder="Search concept (e.g., Canadian)..." onkeypress="handleKeyPress(event)">
             <div class="btn-group">
                 <button class="primary" onclick="searchConcept()">Search Graph</button>
                 <button class="secondary" onclick="loadInitialGraph()">Reset View</button>
@@ -322,7 +322,7 @@ SOFTWARE.
     async function loadInitialGraph() {
         showLoader(true);
         try {
-            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
             initCytoscape(await response.json());
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
@@ -332,7 +332,7 @@ SOFTWARE.
         if (!term) return;
         showLoader(true);
         try {
-            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term }) });
             const data = await response.json();
             cy.remove(cy.elements());
             cy.add(data);
@@ -344,7 +344,7 @@ SOFTWARE.
     async function expandNode(name) {
         showLoader(true);
         try {
-            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) });
             cy.add(await response.json());
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
