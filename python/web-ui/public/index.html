@@ -1,0 +1,378 @@
+<!--
+MIT License
+
+Copyright (c) 2026 Andrew Marcum
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenCyc Knowledge Graph Explorer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --accent-primary: #6366f1;
+            --accent-hover: #4f46e5;
+            --border-color: #e2e8f0;
+            --node-bg: #818cf8;
+            --edge-color: #cbd5e1;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; color: var(--text-primary); background: var(--bg-main); display: flex; height: 100vh; overflow: hidden; }
+
+        .sidebar { width: 400px; background: var(--bg-card); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.03); z-index: 10; }
+        .sidebar-header { padding: 24px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-header h1 { font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
+        .sidebar-header p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+        .control-section { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--border-color); }
+        .control-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); font-weight: 700; }
+
+        input { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; background: #f8fafc; transition: all 0.2s; }
+        input:focus { outline: none; border-color: var(--accent-primary); background: #fff; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+
+        .btn-group { display: flex; gap: 8px; }
+        button { flex: 1; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+        button.primary { background: var(--accent-primary); color: white; }
+        button.primary:hover { background: var(--accent-hover); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); }
+        button.secondary { background: #f1f5f9; color: var(--text-secondary); }
+        button.secondary:hover { background: #e2e8f0; color: var(--text-primary); }
+
+        .toggle-group { display: flex; background: #f1f5f9; padding: 4px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .toggle-btn { flex: 1; padding: 8px; font-size: 12px; font-weight: 600; color: var(--text-secondary); border-radius: 6px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .toggle-btn.active { background: #ffffff; color: var(--accent-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+        .inspector-panel { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; background: #f8fafc; }
+        .detail-card { background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .badge { background: #eef2ff; color: var(--accent-primary); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 12px; display: inline-block; }
+        .badge.edge { background: #f1f5f9; color: var(--text-secondary); }
+        .concept-title { font-size: 18px; font-weight: 700; color: var(--text-primary); line-height: 1.4; word-break: break-word; }
+        
+        .array-badge { display: inline-block; background: #f1f5f9; color: #475569; padding: 3px 8px; border-radius: 6px; font-size: 11px; margin: 2px; border: 1px solid #e2e8f0; }
+        
+        .wiki-link { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-primary); text-decoration: none; font-weight: 500; }
+        .wiki-link:hover { text-decoration: underline; }
+        
+        .node-link { 
+            display: inline-flex; align-items: center; gap: 4px; 
+            color: var(--accent-primary); background: #e0e7ff; 
+            text-decoration: none; font-weight: 600; cursor: pointer; 
+            padding: 2px 8px; border-radius: 6px; margin: 0 2px;
+            border: 1px solid #c7d2fe; transition: all 0.2s;
+        }
+        .node-link:hover { background: var(--accent-primary); color: #ffffff; }
+
+        .props-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .props-table th { text-align: left; padding: 10px 8px 10px 0; color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border-color); width: 35%; vertical-align: top; text-transform: capitalize; }
+        .props-table td { padding: 10px 0 10px 8px; color: var(--text-primary); border-bottom: 1px solid var(--border-color); word-break: break-word; line-height: 1.5; }
+        .props-table tr:last-child th, .props-table tr:last-child td { border-bottom: none; }
+
+        .empty-state { color: var(--text-secondary); font-size: 13px; text-align: center; margin-top: 40px; line-height: 1.6; }
+
+        .main-content { flex: 1; position: relative; height: 100%; background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%); }
+        #cy { width: 100%; height: 100%; }
+        .loader { position: absolute; top: 24px; right: 24px; background: rgba(15, 23, 42, 0.8); color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); display: none; z-index: 20; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>Cyc Knowledge Graph</h1>
+            <p>Semantic Ontology Visualizer</p>
+        </div>
+
+        <div class="control-section">
+            <input type="text" id="search-input" placeholder="Search concept (e.g., Human)..." onkeypress="handleKeyPress(event)">
+            <div class="btn-group">
+                <button class="primary" onclick="searchConcept()">Search Graph</button>
+                <button class="secondary" onclick="loadInitialGraph()">Reset View</button>
+            </div>
+        </div>
+
+        <div class="control-section">
+            <span class="control-label">Layout Engine</span>
+            <div class="toggle-group">
+                <div id="layout-graph-btn" class="toggle-btn active" onclick="changeLayoutMode('graph')">Force Directed</div>
+                <div id="layout-tree-btn" class="toggle-btn" onclick="changeLayoutMode('tree')">Hierarchical</div>
+            </div>
+        </div>
+
+        <div class="inspector-panel">
+            <span class="control-label">Property Inspector</span>
+            <div id="inspector-content">
+                <div class="empty-state">
+                    <svg style="width:48px;height:48px;color:#cbd5e1;margin-bottom:12px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><br>
+                    Select any node or relationship edge to view its data.<br>
+                    <strong style="color:var(--text-primary); margin-top:8px; display:block;">Double-click</strong> a node to expand its connections.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div id="loader" class="loader">Processing Cypher Query...</div>
+        <div id="cy"></div>
+    </div>
+
+<script>
+    let cy;
+    let activeLayoutMode = 'graph';
+
+    function showLoader(show) { document.getElementById('loader').style.display = show ? 'block' : 'none'; }
+    function handleKeyPress(e) { if (e.key === 'Enter') searchConcept(); }
+
+    function getLayoutConfig() {
+        return activeLayoutMode === 'tree' ? {
+            name: 'breadthfirst', directed: true, spacingFactor: 1.1, animate: true, animationDuration: 500
+        } : {
+            name: 'cose', animate: true, animationDuration: 500, padding: 50, 
+            nodeRepulsion: () => 6000, idealEdgeLength: () => 100, edgeElasticity: () => 50, gravity: 1.2
+        };
+    }
+
+    function changeLayoutMode(mode) {
+        if (activeLayoutMode === mode) return;
+        activeLayoutMode = mode;
+        document.getElementById('layout-graph-btn').classList.toggle('active', mode === 'graph');
+        document.getElementById('layout-tree-btn').classList.toggle('active', mode === 'tree');
+        if (cy) cy.layout(getLayoutConfig()).run();
+    }
+
+    function initCytoscape(elements) {
+        cy = cytoscape({
+            container: document.getElementById('cy'),
+            elements: elements,
+            style: [
+                {
+                    selector: 'node',
+                    style: {
+                        'shape': 'ellipse',
+                        'background-color': 'var(--node-bg)',
+                        'width': 'mapData(weight, 1, 30, 20, 50)',
+                        'height': 'mapData(weight, 1, 30, 20, 50)',
+                        'label': 'data(label)',
+                        'font-family': 'Inter, sans-serif',
+                        'font-size': '10px',
+                        'font-weight': '600',
+                        'color': '#334155',
+                        'text-valign': 'bottom',
+                        'text-margin-y': '6px',
+                        'text-wrap': 'ellipsis',
+                        'text-max-width': '120px',
+                        'text-outline-width': 2.5,
+                        'text-outline-color': '#ffffff',
+                        'border-width': '2px',
+                        'border-color': '#ffffff',
+                        'transition-property': 'background-color, opacity, border-color',
+                        'transition-duration': '0.2s'
+                    }
+                },
+                {
+                    selector: 'edge',
+                    style: {
+                        'width': 1.5,
+                        'line-color': 'var(--edge-color)',
+                        'curve-style': 'bezier',
+                        'target-arrow-shape': 'triangle',
+                        'target-arrow-color': 'var(--edge-color)',
+                        'label': 'data(label)',
+                        'font-family': 'Inter, sans-serif',
+                        'font-size': '9px',
+                        'color': '#94a3b8',
+                        'text-background-opacity': 1,
+                        'text-background-color': '#ffffff',
+                        'text-background-padding': '3px',
+                        'text-background-shape': 'roundrectangle',
+                        'edge-text-rotation': 'autorotate',
+                        'transition-property': 'opacity, line-color, target-arrow-color',
+                        'transition-duration': '0.2s'
+                    }
+                },
+                { selector: 'node:selected', style: { 'background-color': '#f43f5e', 'border-color': '#fff', 'border-width': '3px', 'color': '#be123c' } },
+                { selector: 'edge:selected', style: { 'line-color': '#f43f5e', 'target-arrow-color': '#f43f5e', 'width': 2, 'color': '#be123c', 'z-index': 99 } },
+                
+                { selector: 'node.muted', style: { 'opacity': 0.15 } },
+                { selector: 'edge.muted', style: { 'opacity': 0.1 } }
+            ],
+            layout: getLayoutConfig()
+        });
+
+        cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        cy.layout(getLayoutConfig()).run();
+
+        cy.on('mouseover', 'node', function(e) {
+            const node = e.target;
+            const neighborhood = node.neighborhood().add(node);
+            cy.elements().not(neighborhood).addClass('muted');
+        });
+        cy.on('mouseout', 'node', function(e) {
+            cy.elements().removeClass('muted');
+        });
+
+        cy.on('tap', function(evt){
+            const target = evt.target;
+            const contentContainer = document.getElementById('inspector-content');
+
+            if (target === cy) {
+                cy.elements().unselect();
+                contentContainer.innerHTML = `<div class="empty-state">Select any node or relationship edge to view its data.</div>`;
+                return;
+            }
+
+            if (target.isNode()) {
+                const name = target.data('label') || target.id();
+                const rawProps = target.data('properties') || {};
+
+                let rowsHtml = '';
+                Object.entries(rawProps).forEach(([key, val]) => {
+                    if (key === 'guid' || key === 'name') return; 
+
+                    let displayVal = val;
+                    
+                    if (Array.isArray(val)) {
+                        displayVal = val.map(v => `<span class="array-badge">${v}</span>`).join(' ');
+                    } 
+                    else if (typeof val === 'string') {
+                        if (key === 'comment') {
+                            displayVal = displayVal.replace(/#\$([a-zA-Z0-9_-]+)/g, (match, nodeName) => {
+                                return `<a class="node-link" onclick="triggerNodeSearch(event, '${nodeName}')">${match}</a>`;
+                            });
+                            
+                            displayVal = displayVal.replace(/(https?:\/\/[^\s]+)/g, (url) => {
+                                if (url.includes('opencyc.org') || url.includes('cyc.com')) {
+                                    const id = url.split('/').pop().replace('>', '').replace('<', '');
+                                    return `<a class="node-link" onclick="triggerNodeSearch(event, '${id}')">Pull Node: ${id}</a>`;
+                                }
+                                return `<a href="${url}" target="_blank" class="wiki-link">External Link ↗</a>`;
+                            });
+                        } 
+                        else if (val.includes('|')) {
+                            displayVal = val.split('|').map(v => `<span class="array-badge">${v.trim()}</span>`).join(' ');
+                        } 
+                        else if (val.startsWith('http')) {
+                            displayVal = `<a href="${val}" target="_blank" class="wiki-link">External Link ↗</a>`;
+                        }
+                    }
+
+                    const prettyKey = key.replace(/_/g, ' ');
+                    rowsHtml += `<tr><th>${prettyKey}</th><td>${displayVal}</td></tr>`;
+                });
+
+                if(!rowsHtml) rowsHtml = '<tr><td colspan="2" style="color:var(--text-secondary); text-align:center;">No attributes found</td></tr>';
+
+                contentContainer.innerHTML = `
+                    <div class="detail-card">
+                        <span class="badge">Concept Node</span>
+                        <div class="concept-title">${name}</div>
+                    </div>
+                    <div class="detail-card" style="padding: 10px 20px;">
+                        <table class="props-table">${rowsHtml}</table>
+                    </div>
+                `;
+            } else if (target.isEdge()) {
+                const edgeLabel = target.data('label');
+                const sourceNode = cy.getElementById(target.data('source')).data('label') || target.data('source');
+                const targetNode = cy.getElementById(target.data('target')).data('label') || target.data('target');
+
+                contentContainer.innerHTML = `
+                    <div class="detail-card" style="background: #f8fafc;">
+                        <span class="badge edge">Relationship</span>
+                        <div class="concept-title" style="font-size:16px;">${edgeLabel}</div>
+                    </div>
+                    <div class="detail-card" style="font-size: 13px;">
+                        <div style="margin-bottom:12px; color:var(--text-secondary);"><strong>From:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${sourceNode}</span></div>
+                        <div style="color:var(--text-secondary);"><strong>To:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${targetNode}</span></div>
+                    </div>
+                `;
+            }
+        });
+
+        cy.on('dbltap', 'node', function(evt) { expandNode(evt.target.id()); });
+    }
+
+    async function loadInitialGraph() {
+        showLoader(true);
+        try {
+            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+            initCytoscape(await response.json());
+        } catch (e) { console.error(e); } finally { showLoader(false); }
+    }
+
+    async function searchConcept() {
+        const term = document.getElementById('search-input').value;
+        if (!term) return;
+        showLoader(true);
+        try {
+            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term }) });
+            const data = await response.json();
+            cy.remove(cy.elements());
+            cy.add(data);
+            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            cy.layout(getLayoutConfig()).run();
+        } catch (e) { console.error(e); } finally { showLoader(false); }
+    }
+
+    async function expandNode(name) {
+        showLoader(true);
+        try {
+            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) });
+            cy.add(await response.json());
+            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            cy.layout(getLayoutConfig()).run();
+        } catch (e) { console.error(e); } finally { showLoader(false); }
+    }
+
+    window.triggerNodeSearch = function(e, nodeName) {
+        e.preventDefault();
+        e.stopPropagation(); 
+        
+        document.getElementById('search-input').value = nodeName;
+        expandNode(nodeName);
+        
+        setTimeout(() => {
+            const targetNode = cy.nodes().filter(n => 
+                n.id() === nodeName || 
+                n.data('label') === nodeName || 
+                n.data('name') === nodeName
+            ).first();
+            
+            if (targetNode.length > 0) {
+                cy.elements().unselect();
+                targetNode.select();
+            }
+        }, 800);
+    };
+
+    window.onload = loadInitialGraph;
+</script>
+</body>
+</html>

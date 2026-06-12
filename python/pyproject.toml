@@ -1,0 +1,17 @@
+[project]
+name = "opencyc-graph"
+version = "0.1.0"
+description = "opencyc-graph"
+requires-python = ">=3.12"
+dependencies = [
+    "ipykernel>=6.29.0",
+    "jupyterlab>=4.2.0",
+    "neo4j",
+    "pandas",
+    "rdflib",
+    "google-cloud-aiplatform",
+    "google-cloud-storage",
+]
+
+[tool.uv]
+package = false
