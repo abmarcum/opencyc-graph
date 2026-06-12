@@ -8,7 +8,7 @@ OpenCyc's raw OWL data is historically difficult to read, heavily relying on obs
 
 * **`opencyc-src/`**: A local directory containing the forked OpenCyc repository. This serves as the raw source data (primarily the `.owl.gz` files) for the pipeline.
 * **`python/`** *(or root depending on your layout)*: Contains the Python ETL script (`import_opencyc.py`) and `pyproject.toml` for cleaning and migrating the ontology.
-* **`server/`** *(or root depending on your layout)*: Contains the Node.js/Express backend and the Cytoscape.js frontend application (`server.js`, `index.html`).
+* **`web-ui/`** *(or root depending on your layout)*: Contains the Node.js/Express backend and the Cytoscape.js frontend application (`server.js`, `index.html`).
 
 ## Ecosystem Overview
 
@@ -53,20 +53,6 @@ npm install
 node server.js
 ```
 By default, you can now open your browser and access the explorer at `http://localhost:3000`.
-
-## Deployment (Nginx)
-
-The frontend is designed with path-relative `fetch` calls, making it highly compatible with reverse proxies. If you are deploying this application behind Nginx to run on a subpath, **you must include a trailing slash** in your `proxy_pass` directive. This prevents 404 routing errors for static assets.
-
-```nginx
-server {
-    # ...
-    location /opencyc/ {
-        # Trailing slash is critical here
-        proxy_pass http://localhost:3000/;
-    }
-}
-```
 
 ## License
 
