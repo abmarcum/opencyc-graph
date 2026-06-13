@@ -31,7 +31,9 @@ A robust, case-insensitive REST API designed specifically for Large Language Mod
 * **`subgraph`:** Extracts the localized topological network surrounding a concept, flattening it into a dense block of semantic triplets (`Subject --[Predicate]--> Object`) for LLM context windows.
 * **`connect`:** Automatically bridges knowledge gaps by finding the shortest ontological path between disparate entities discovered in a prompt.
 
-## Getting Started
+---
+
+## Local Installation & Setup
 
 ### Prerequisites
 * Python 3.8+
@@ -55,10 +57,44 @@ uv run import_opencyc.py --neo4j
 Navigate to the Node application directory, install the required packages, and start the backend:
 ```bash
 cd web-ui
-npm install express cors neo4j-driver
+npm install
 node server.js
 ```
 The server will dynamically resolve your machine's local network IP address (e.g., `http://192.168.1.196:3000`) and print it to the console, allowing you to access the explorer from any device on your local network.
+
+---
+
+## Docker Deployment (Recommended)
+
+To run the entire ecosystem (Neo4j and the Node Web UI) without having to configure local environments, a multi-container Docker configuration is provided via Docker Compose.
+
+### Running with Docker Compose
+
+1. **Spin up the stack:** From the root repository directory containing `docker-compose.yml`, run:
+```bash
+   docker compose up -d
+   ```
+   This will spin up two services:
+   * **`neo4j`** available locally at `bolt://localhost:7687` (and HTTP interface at `http://localhost:7474`)
+   * **`web-ui`** available at `http://localhost:3000` (auto-waits for Neo4j to be fully healthy)
+
+2. **Ingest your data:** With the containers running, execute the ETL parser to populate the containerized Neo4j database instance:
+```bash
+   cd python
+   uv run import_opencyc.py --neo4j --neo4j-uri bolt://localhost:7687
+   ```
+
+### Individual Build Definitions
+
+* **`web-ui/Dockerfile`**: A lightweight Node.js Alpine base that packages production-only dependencies and UI assets. It uses internal networking variables to talk to the database service natively.
+* **`python/Dockerfile`**: Available if you wish to run the ingestion pipeline fully isolated inside a Python container environment without host tools installed.
+
+To stop and clean up the container stack and its configurations:
+```bash
+docker compose down
+```
+
+---
 
 ## License
 
