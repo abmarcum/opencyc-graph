@@ -4,6 +4,8 @@ A complete ecosystem for ingesting, transforming, interactively exploring, and a
 
 OpenCyc's raw OWL data is historically difficult to read, heavily relying on obscure GUIDs (e.g., `Mx4rvViALpwpEbGdrcN5Y29ycA`) instead of human-readable names. This project solves that by providing an ETL pipeline to translate those GUIDs into plain English labels, alongside a web-based visualization tool and a dedicated GraphRAG API to explore and query the resulting Knowledge Graph dynamically.
 
+![OpenCyc Graph Web UI Interface](images/cycgraph-screenshot.jpg)
+
 ## Repository Structure
 
 * **`opencyc-src/`**: A local directory containing the forked OpenCyc repository. This serves as the raw source data (primarily the `.owl.gz` files) for the pipeline.
