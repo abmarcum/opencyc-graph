@@ -46,6 +46,8 @@ SOFTWARE.
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        /* Default Desktop Layout */
         body { font-family: 'Inter', sans-serif; color: var(--text-primary); background: var(--bg-main); display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
 
         .sidebar { width: 400px; background: var(--bg-card); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.03); z-index: 10; flex-shrink: 0; }
@@ -124,18 +126,26 @@ SOFTWARE.
         @media (max-width: 768px) {
             body {
                 flex-direction: column;
-            }
-            .sidebar {
-                width: 100%;
-                height: 50vh;
-                order: 2; /* Sidebar at the bottom */
-                border-right: none;
-                border-top: 1px solid var(--border-color);
+                height: auto;
+                min-height: 100vh;
+                overflow-y: auto; /* allow native page scrolling */
             }
             .main-content {
                 width: 100%;
-                height: 50vh;
-                order: 1; /* Graph at the top */
+                height: 50vh; /* graph gets top half of viewport */
+                min-height: 350px;
+                order: 1;
+                flex: none; /* prevent flex shrinkage */
+            }
+            .sidebar {
+                width: 100%;
+                height: auto; /* let sidebar expand naturally */
+                order: 2;
+                border-right: none;
+                border-top: 1px solid var(--border-color);
+            }
+            .inspector-panel {
+                overflow-y: visible; /* let it flow into the document instead of its own scroll box */
             }
             .form-row {
                 flex-direction: column;
