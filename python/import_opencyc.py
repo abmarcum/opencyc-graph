@@ -299,7 +299,7 @@ if __name__ == "__main__":
     # Configuration Arguments
     parser.add_argument('--input-file', default='../opencyc-src/opencyc-latest.owl.gz', help="Path to the input OpenCyc OWL file")
     parser.add_argument('--rdf-output', default='../export/opencyc-converted.ttl', help="Path to save the exported RDF TTL file")
-    parser.add_argument('--neo4j-uri', default='bolt://192.168.1.196:7687', help="Neo4j connection URI")
+    parser.add_argument('--neo4j-uri', default='bolt://localhost:7687', help="Neo4j connection URI")
     parser.add_argument('--neo4j-user', default='neo4j', help="Neo4j username")
     parser.add_argument('--neo4j-password', default='helloworld', help="Neo4j password")
     parser.add_argument('--batch-size', type=int, default=5000, help="Batch size for Neo4j write operations")

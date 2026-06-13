@@ -10,7 +10,7 @@ It provides three distinct ways to interact with the knowledge graph: a visual g
    ```bash
 npm install
 ```
-2. Configure your Neo4j credentials. By default, the server looks for `neo4j` / `helloworld` at `bolt://192.168.1.196:7687`, but you can override these using environment variables:
+2. Configure your Neo4j credentials. By default, the server looks for `neo4j` / `helloworld` at `bolt://localhost:7687`, but you can override these using environment variables:
    ```bash
    export NEO4J_URI="bolt://localhost:7687"
    export NEO4J_USER="neo4j"
