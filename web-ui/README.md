@@ -7,17 +7,17 @@ It provides three distinct ways to interact with the knowledge graph: a visual g
 ## Setup & Running
 
 1. Install dependencies:
-   ```bash
+```bash
 npm install express cors neo4j-driver
 ```
 2. Configure your Neo4j credentials. By default, the server looks for `neo4j` / `helloworld` at `bolt://localhost:7687`, but you can override these using environment variables:
-   ```bash
+```bash
    export NEO4J_URI="bolt://localhost:7687"
    export NEO4J_USER="neo4j"
    export NEO4J_PASSWORD="yourpassword"
 ```
 3. Start the server:
-   ```bash
+```bash
 node server.js
 ```
    *The server will automatically detect your machine's local network IP and print the access URL to the console.*
