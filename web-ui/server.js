@@ -26,7 +26,7 @@ const express = require('express');
 const cors = require('cors');
 const neo4j = require('neo4j-driver');
 const path = require('path');
-const os = require('os'); // Added native OS module to resolve local ip layout
+const os = require('os');
 
 // ==========================================
 // CONFIGURATION
@@ -45,13 +45,12 @@ function getLocalIpAddress() {
     for (const interfaceName in interfaces) {
         const addresses = interfaces[interfaceName];
         for (const addr of addresses) {
-            // Filter for IPv4 addresses that are not loopback (127.0.0.1)
             if (addr.family === 'IPv4' && !addr.internal) {
                 return addr.address;
             }
         }
     }
-    return 'localhost'; // Fallback
+    return 'localhost';
 }
 // ==========================================
 
@@ -324,9 +323,11 @@ app.post('/api/agent/graphrag', async (req, res) => {
 
                 const maxHops = Math.min(parseInt(depth), 2);
                 
+                // Upgraded to use case-insensitive constraints
                 const query = `
                     MATCH path = (s)-[r*1..${maxHops}]-(m)
-                    WHERE s.id = $entityId OR s.name = $entityId
+                    WHERE s.id = $entityId OR s.name = $entityId 
+                       OR toLower(s.id) = toLower($entityId) OR toLower(s.name) = toLower($entityId)
                     UNWIND relationships(path) AS rel
                     WITH startNode(rel) AS sourceNode, rel, endNode(rel) AS targetNode
                     RETURN DISTINCT 
@@ -341,7 +342,12 @@ app.post('/api/agent/graphrag', async (req, res) => {
                     `(${r.get('subject')}) --[${r.get('predicate')}]--> (${r.get('object')})`
                 );
 
-                const detailsQuery = `MATCH (n) WHERE n.id = $entityId OR n.name = $entityId RETURN n.comment AS c LIMIT 1`;
+                const detailsQuery = `
+                    MATCH (n) 
+                    WHERE n.id = $entityId OR n.name = $entityId
+                       OR toLower(n.id) = toLower($entityId) OR toLower(n.name) = toLower($entityId)
+                    RETURN n.comment AS c LIMIT 1
+                `;
                 const detailsRes = await session.run(detailsQuery, { entityId });
                 const baselineComment = detailsRes.records.length > 0 ? detailsRes.records[0].get('c') : '';
 
@@ -362,10 +368,11 @@ app.post('/api/agent/graphrag', async (req, res) => {
                 const source = entities[0];
                 const target = entities[1];
 
+                // Upgraded with case-insensitive path tracking bounds
                 const query = `
                     MATCH path = shortestPath((s)-[*1..15]-(t))
-                    WHERE (s.id = $source OR s.name = $source)
-                      AND (t.id = $target OR t.name = $target)
+                    WHERE (s.id = $source OR s.name = $source OR toLower(s.id) = toLower($source) OR toLower(s.name) = toLower($source))
+                      AND (t.id = $target OR t.name = $target OR toLower(t.id) = toLower($target) OR toLower(t.name) = toLower($target))
                     RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
                            [r IN relationships(path) | r.type] AS relChain
                 `;
