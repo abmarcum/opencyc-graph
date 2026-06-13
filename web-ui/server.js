@@ -1,12 +1,32 @@
 /**
  * MIT License
+ *
  * Copyright (c) 2026 Andrew Marcum
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  */
 
 const express = require('express');
 const cors = require('cors');
 const neo4j = require('neo4j-driver');
 const path = require('path');
+const os = require('os'); // Added native OS module to resolve local ip layout
 
 // ==========================================
 // CONFIGURATION
@@ -17,6 +37,21 @@ function debugLog(...args) {
     if (DEBUG) {
         console.log(...args);
     }
+}
+
+// Helper to resolve the machine's local network IP address
+function getLocalIpAddress() {
+    const interfaces = os.networkInterfaces();
+    for (const interfaceName in interfaces) {
+        const addresses = interfaces[interfaceName];
+        for (const addr of addresses) {
+            // Filter for IPv4 addresses that are not loopback (127.0.0.1)
+            if (addr.family === 'IPv4' && !addr.internal) {
+                return addr.address;
+            }
+        }
+    }
+    return 'localhost'; // Fallback
 }
 // ==========================================
 
@@ -249,18 +284,11 @@ app.post('/api/inference/advanced', async (req, res) => {
     } finally { await session.close(); }
 });
 
-
-/**
- * ============================================================================
- *                    LMDX / LLM AGENT GRAPHRAG INTERFACE ENDPOINT
- * ============================================================================
- * This endpoint is optimized specifically for LLM Tool Call consumption.
- * It packages OpenCyc structural context into dense tokens for prompt injects.
- */
+// 5. GRAPHRAG INTERFACE ENDPOINT
 app.post('/api/agent/graphrag', async (req, res) => {
     const { action, params } = req.body;
     
-    if (!action) return res.status(400).json({ error: "Missing 'action' parameter. Options: 'resolve', 'subgraph', 'connect'." });
+    if (!action) return res.status(400).json({ error: "Missing 'action' parameter." });
     if (!params) return res.status(400).json({ error: "Missing 'params' configuration block." });
 
     debugLog(`[GraphRAG Agent] Action invoked: "${action}"`);
@@ -268,9 +296,6 @@ app.post('/api/agent/graphrag', async (req, res) => {
 
     try {
         switch (action) {
-            /**
-             * 1. RESOLVE: Maps string chunks picked out by LLM to exact Graph Entities
-             */
             case 'resolve': {
                 const { text } = params;
                 if (!text) return res.status(400).json({ error: "Resolution requires 'text' string parameter." });
@@ -290,18 +315,14 @@ app.post('/api/agent/graphrag', async (req, res) => {
                     types: r.get('systemLabels')
                 }));
 
-                debugLog(`[GraphRAG Agent] Resolved ${entities.length} potential semantic entities.`);
                 return res.json({ contextType: "entity_resolution", matches: entities });
             }
 
-            /**
-             * 2. SUBGRAPH: Hydrates context window with dense Subject-Predicate-Object semantic triplets
-             */
             case 'subgraph': {
                 const { entityId, depth = 1, limit = 50 } = params;
                 if (!entityId) return res.status(400).json({ error: "Subgraph extraction requires an 'entityId'." });
 
-                const maxHops = Math.min(parseInt(depth), 2); // Cap at 2 hops to protect agent prompt from memory bloat
+                const maxHops = Math.min(parseInt(depth), 2);
                 
                 const query = `
                     MATCH path = (s)-[r*1..${maxHops}]-(m)
@@ -316,18 +337,14 @@ app.post('/api/agent/graphrag', async (req, res) => {
                 `;
                 
                 const result = await session.run(query, { entityId, limit: neo4j.int(parseInt(limit)) });
-                
-                // Format directly into high-density strings readable by an LLM prompt
                 const triplets = result.records.map(r => 
                     `(${r.get('subject')}) --[${r.get('predicate')}]--> (${r.get('object')})`
                 );
 
-                // Pull target description to feed context baseline
                 const detailsQuery = `MATCH (n) WHERE n.id = $entityId OR n.name = $entityId RETURN n.comment AS c LIMIT 1`;
                 const detailsRes = await session.run(detailsQuery, { entityId });
                 const baselineComment = detailsRes.records.length > 0 ? detailsRes.records[0].get('c') : '';
 
-                debugLog(`[GraphRAG Agent] Extracted local context graph containing ${triplets.length} facts.`);
                 return res.json({
                     contextType: "knowledge_subgraph",
                     targetEntity: entityId,
@@ -336,11 +353,8 @@ app.post('/api/agent/graphrag', async (req, res) => {
                 });
             }
 
-            /**
-             * 3. CONNECT: Explains links across multi-entity assertions to capture background rules
-             */
             case 'connect': {
-                const { entities } = params; // Expects array of concepts string ['FootballQuarterback', 'DougFlutie']
+                const { entities } = params;
                 if (!entities || !Array.isArray(entities) || entities.length < 2) {
                     return res.status(400).json({ error: "Connection mapping requires an array of at least 2 distinct entities." });
                 }
@@ -370,7 +384,6 @@ app.post('/api/agent/graphrag', async (req, res) => {
                     dynamicStringPath += ` ==[${relChain[i]}]==> ${nodeChain[i + 1]}`;
                 }
 
-                debugLog(`[GraphRAG Agent] Linked entities successfully along custom rule line.`);
                 return res.json({
                     contextType: "relationship_bridge",
                     connected: true,
@@ -397,5 +410,6 @@ app.get('/*splat', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
-    console.log(`OpenCyc Explorer Engine online at http://192.168.1.196:${PORT}`);
+    const localIp = getLocalIpAddress();
+    console.log(`OpenCyc Explorer Engine online at http://${localIp}:${PORT}`);
 });
