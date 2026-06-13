@@ -11,7 +11,7 @@ const path = require('path');
 // ==========================================
 // CONFIGURATION
 // ==========================================
-const DEBUG = false; // Set to false to disable verbose console logging
+const DEBUG = true; // Set to false to disable verbose console logging
 
 function debugLog(...args) {
     if (DEBUG) {
@@ -119,17 +119,10 @@ app.get('/api/inference/ancestors', async (req, res) => {
     if (!concept) return res.status(400).json({ error: 'Concept parameter required' });
 
     debugLog(`\n[INFERENCE] --- Ancestor Query Initiated ---`);
-    debugLog(`[INFERENCE] Target string: "${concept}"`);
-
     const session = driver.session();
     try {
         const exactName = await checkNodeExists(session, concept);
-        if (!exactName) {
-            debugLog(`[INFERENCE] Validation Failed: Node "${concept}" does not exist in the database.`);
-            return res.json({ target: concept, inferredAncestors: [], message: "Node not found." });
-        }
-        
-        debugLog(`[INFERENCE] Node found in DB as: "${exactName}". Executing *1..25 traversal...`);
+        if (!exactName) return res.json({ target: concept, inferredAncestors: [], message: "Node not found." });
 
         const query = `
             MATCH (c)-[:TYPE|SUBCLASSOF*1..25]->(ancestor)
@@ -137,16 +130,11 @@ app.get('/api/inference/ancestors', async (req, res) => {
             RETURN DISTINCT coalesce(ancestor.name, ancestor.id) AS inferredName, ancestor.comment AS definition LIMIT 100
         `;
         const result = await session.run(query, { concept });
-        
-        debugLog(`[INFERENCE] Traversal complete. Found ${result.records.length} ancestor paths.`);
-        
         res.json({ target: concept, inferredAncestors: result.records.map(r => ({ name: r.get('inferredName'), definition: r.get('definition') || 'No definition available.' })) });
     } catch (error) {
-        console.error('[INFERENCE] Fatal Error (Ancestors):', error);
-        res.status(500).json({ error: 'Failed to compute ancestors', details: error.message });
-    } finally { 
-        await session.close(); 
-    }
+        console.error('[INFERENCE] Error:', error);
+        res.status(500).json({ error: 'Failed to compute ancestors' });
+    } finally { await session.close(); }
 });
 
 // 2. Downward Subsumption (Descendants)
@@ -155,17 +143,10 @@ app.get('/api/inference/descendants', async (req, res) => {
     if (!concept) return res.status(400).json({ error: 'Concept parameter required' });
 
     debugLog(`\n[INFERENCE] --- Descendant Query Initiated ---`);
-    debugLog(`[INFERENCE] Target string: "${concept}"`);
-
     const session = driver.session();
     try {
         const exactName = await checkNodeExists(session, concept);
-        if (!exactName) {
-            debugLog(`[INFERENCE] Validation Failed: Node "${concept}" does not exist in the database.`);
-            return res.json({ target: concept, inferredDescendants: [], message: "Node not found." });
-        }
-        
-        debugLog(`[INFERENCE] Node found in DB as: "${exactName}". Executing reverse *1..25 traversal...`);
+        if (!exactName) return res.json({ target: concept, inferredDescendants: [], message: "Node not found." });
 
         const query = `
             MATCH (descendant)-[:TYPE|SUBCLASSOF*1..25]->(c)
@@ -173,16 +154,11 @@ app.get('/api/inference/descendants', async (req, res) => {
             RETURN DISTINCT coalesce(descendant.name, descendant.id) AS inferredName, descendant.guid AS guid LIMIT 100
         `;
         const result = await session.run(query, { concept });
-        
-        debugLog(`[INFERENCE] Traversal complete. Found ${result.records.length} descendant paths.`);
-        
         res.json({ target: concept, inferredDescendants: result.records.map(r => ({ name: r.get('inferredName'), guid: r.get('guid') || null })) });
     } catch (error) {
-        console.error('[INFERENCE] Fatal Error (Descendants):', error);
-        res.status(500).json({ error: 'Failed to compute descendants', details: error.message });
-    } finally { 
-        await session.close(); 
-    }
+        console.error('[INFERENCE] Error:', error);
+        res.status(500).json({ error: 'Failed to compute descendants' });
+    } finally { await session.close(); }
 });
 
 // 3. Explain Relationship (Shortest Path Logic Proof)
@@ -191,19 +167,11 @@ app.get('/api/inference/explain', async (req, res) => {
     if (!source || !target) return res.status(400).json({ error: 'Both source and target concepts required' });
 
     debugLog(`\n[INFERENCE] --- Shortest Path Proof Initiated ---`);
-    debugLog(`[INFERENCE] Source: "${source}" | Target: "${target}"`);
-
     const session = driver.session();
     try {
         const sourceName = await checkNodeExists(session, source);
         const targetName = await checkNodeExists(session, target);
-        
-        if (!sourceName) debugLog(`[INFERENCE] Validation Error: Source node "${source}" not found.`);
-        if (!targetName) debugLog(`[INFERENCE] Validation Error: Target node "${target}" not found.`);
-        
-        if (!sourceName || !targetName) return res.json({ inference: false, message: `Validation failed: One or both concepts do not exist.` });
-
-        debugLog(`[INFERENCE] Both nodes confirmed. Executing shortestPath algorithm...`);
+        if (!sourceName || !targetName) return res.json({ inference: false, message: `Validation failed.` });
 
         const query = `
             MATCH path = shortestPath((s)-[:TYPE|SUBCLASSOF*1..25]->(t))
@@ -212,13 +180,7 @@ app.get('/api/inference/explain', async (req, res) => {
             RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels
         `;
         const result = await session.run(query, { source, target });
-        
-        if (result.records.length === 0) {
-            debugLog(`[INFERENCE] Engine traversed 25 hops but found NO path between "${sourceName}" and "${targetName}".`);
-            return res.json({ inference: false, message: `Could not logically prove an inference link from '${source}' to '${target}'.` });
-        }
-
-        debugLog(`[INFERENCE] Proof successfully calculated!`);
+        if (result.records.length === 0) return res.json({ inference: false, message: `No path found.` });
 
         const record = result.records[0];
         const nodes = record.get('logicNodes').map(n => n.properties.name || n.properties.id);
@@ -229,34 +191,21 @@ app.get('/api/inference/explain', async (req, res) => {
 
         res.json({ inference: true, source, target, steps: nodes.length - 1, proof });
     } catch (error) {
-        console.error('[INFERENCE] Fatal Error (Explain):', error);
-        res.status(500).json({ error: 'Failed to compute logical proof', details: error.message });
-    } finally { 
-        await session.close(); 
-    }
+        res.status(500).json({ error: 'Failed to compute logical proof' });
+    } finally { await session.close(); }
 });
 
 // 4. EXPERT INFERENCE ENGINE
 app.post('/api/inference/advanced', async (req, res) => {
     const { source, target, maxHops, edgeTypes, direction, mode } = req.body;
-    
-    debugLog(`\n[EXPERT INFERENCE] Mode: ${mode} | Source: "${source}"`);
-    debugLog(`[EXPERT INFERENCE] Params: Hops 1..${maxHops}, Edges: ${edgeTypes || 'ALL'}, Dir: ${direction}`);
-
     const session = driver.session();
     try {
         const sourceName = await checkNodeExists(session, source);
-        if (!sourceName) {
-            debugLog(`[EXPERT INFERENCE] Validation Failed: Source node "${source}" not found.`);
-            return res.json({ success: false, message: `Source concept '${source}' not found in database.` });
-        }
+        if (!sourceName) return res.json({ success: false, message: `Source concept '${source}' not found.` });
 
-        // Build the dynamic relationship string
-        // Sanitize edge types to prevent Cypher injection (allow only letters, numbers, underscores, and pipes)
         const sanitizedEdges = edgeTypes ? edgeTypes.replace(/[^A-Z0-9_|]/gi, '') : '';
         const relStr = sanitizedEdges ? `:${sanitizedEdges}*1..${maxHops}` : `*1..${maxHops}`;
 
-        // Build direction arrows
         let leftArrow = direction === 'incoming' ? '<-' : '-';
         let rightArrow = direction === 'outgoing' ? '->' : '-';
         if (direction === 'bidirectional') { leftArrow = '-'; rightArrow = '-'; }
@@ -265,12 +214,8 @@ app.post('/api/inference/advanced', async (req, res) => {
         let params = { source };
 
         if (mode === 'proof') {
-            // Shortest Path Mode
             const targetName = await checkNodeExists(session, target);
-            if (!targetName) {
-                debugLog(`[EXPERT INFERENCE] Validation Failed: Target node "${target}" not found.`);
-                return res.json({ success: false, message: `Target concept '${target}' not found.` });
-            }
+            if (!targetName) return res.json({ success: false, message: `Target concept '${target}' not found.` });
             params.target = target;
 
             query = `
@@ -279,14 +224,8 @@ app.post('/api/inference/advanced', async (req, res) => {
                   AND (t.id = $target OR t.name = $target OR toLower(t.id) = toLower($target) OR toLower(t.name) = toLower($target))
                 RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels
             `;
-            
-            debugLog(`[EXPERT INFERENCE] Executing shortestPath advanced query...`);
             const result = await session.run(query, params);
-            
-            if (result.records.length === 0) {
-                debugLog(`[EXPERT INFERENCE] No advanced path found.`);
-                return res.json({ success: false, message: `No path found matching these constraints.` });
-            }
+            if (result.records.length === 0) return res.json({ success: false, message: `No path found.` });
 
             const record = result.records[0];
             const nodes = record.get('logicNodes').map(n => n.properties.name || n.properties.id);
@@ -295,29 +234,157 @@ app.post('/api/inference/advanced', async (req, res) => {
             let proof = nodes[0];
             for (let i = 0; i < rels.length; i++) proof += ` --[${rels[i]}]--> ${nodes[i + 1]}`;
 
-            debugLog(`[EXPERT INFERENCE] Advanced proof calculated.`);
             return res.json({ success: true, type: 'proof', steps: nodes.length - 1, proof, nodesFound: nodes });
-
         } else {
-            // Discovery Mode
             query = `
                 MATCH (s)${leftArrow}[r${relStr}]${rightArrow}(m)
                 WHERE (s.id = $source OR s.name = $source OR toLower(s.id) = toLower($source) OR toLower(s.name) = toLower($source))
-                RETURN DISTINCT coalesce(m.name, m.id) AS inferredName
-                LIMIT 200
+                RETURN DISTINCT coalesce(m.name, m.id) AS inferredName LIMIT 200
             `;
-            
-            debugLog(`[EXPERT INFERENCE] Executing discovery advanced query...`);
             const result = await session.run(query, params);
-            const nodes = result.records.map(r => r.get('inferredName'));
-            
-            debugLog(`[EXPERT INFERENCE] Discovery complete. Found ${nodes.length} nodes.`);
-            return res.json({ success: true, type: 'discovery', count: nodes.length, nodesFound: nodes });
+            return res.json({ success: true, type: 'discovery', count: result.records.length, nodesFound: result.records.map(r => r.get('inferredName')) });
         }
-
     } catch (error) {
-        console.error('[EXPERT INFERENCE] Fatal Error:', error);
-        res.status(500).json({ success: false, error: 'Engine failure', details: error.message });
+        res.status(500).json({ success: false, error: error.message });
+    } finally { await session.close(); }
+});
+
+
+/**
+ * ============================================================================
+ *                    LMDX / LLM AGENT GRAPHRAG INTERFACE ENDPOINT
+ * ============================================================================
+ * This endpoint is optimized specifically for LLM Tool Call consumption.
+ * It packages OpenCyc structural context into dense tokens for prompt injects.
+ */
+app.post('/api/agent/graphrag', async (req, res) => {
+    const { action, params } = req.body;
+    
+    if (!action) return res.status(400).json({ error: "Missing 'action' parameter. Options: 'resolve', 'subgraph', 'connect'." });
+    if (!params) return res.status(400).json({ error: "Missing 'params' configuration block." });
+
+    debugLog(`[GraphRAG Agent] Action invoked: "${action}"`);
+    const session = driver.session();
+
+    try {
+        switch (action) {
+            /**
+             * 1. RESOLVE: Maps string chunks picked out by LLM to exact Graph Entities
+             */
+            case 'resolve': {
+                const { text } = params;
+                if (!text) return res.status(400).json({ error: "Resolution requires 'text' string parameter." });
+
+                const query = `
+                    MATCH (n)
+                    WHERE toLower(n.id) CONTAINS toLower($text) 
+                       OR toLower(n.name) CONTAINS toLower($text)
+                       OR toLower(n.label) CONTAINS toLower($text)
+                    RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels
+                    LIMIT 5
+                `;
+                const result = await session.run(query, { text });
+                const entities = result.records.map(r => ({
+                    entityId: r.get('entityId'),
+                    comment: r.get('comment') || "No explanatory notes available.",
+                    types: r.get('systemLabels')
+                }));
+
+                debugLog(`[GraphRAG Agent] Resolved ${entities.length} potential semantic entities.`);
+                return res.json({ contextType: "entity_resolution", matches: entities });
+            }
+
+            /**
+             * 2. SUBGRAPH: Hydrates context window with dense Subject-Predicate-Object semantic triplets
+             */
+            case 'subgraph': {
+                const { entityId, depth = 1, limit = 50 } = params;
+                if (!entityId) return res.status(400).json({ error: "Subgraph extraction requires an 'entityId'." });
+
+                const maxHops = Math.min(parseInt(depth), 2); // Cap at 2 hops to protect agent prompt from memory bloat
+                
+                const query = `
+                    MATCH path = (s)-[r*1..${maxHops}]-(m)
+                    WHERE s.id = $entityId OR s.name = $entityId
+                    UNWIND relationships(path) AS rel
+                    WITH startNode(rel) AS sourceNode, rel, endNode(rel) AS targetNode
+                    RETURN DISTINCT 
+                        coalesce(sourceNode.name, sourceNode.id) AS subject,
+                        rel.type AS predicate,
+                        coalesce(targetNode.name, targetNode.id) AS object
+                    LIMIT $limit
+                `;
+                
+                const result = await session.run(query, { entityId, limit: neo4j.int(parseInt(limit)) });
+                
+                // Format directly into high-density strings readable by an LLM prompt
+                const triplets = result.records.map(r => 
+                    `(${r.get('subject')}) --[${r.get('predicate')}]--> (${r.get('object')})`
+                );
+
+                // Pull target description to feed context baseline
+                const detailsQuery = `MATCH (n) WHERE n.id = $entityId OR n.name = $entityId RETURN n.comment AS c LIMIT 1`;
+                const detailsRes = await session.run(detailsQuery, { entityId });
+                const baselineComment = detailsRes.records.length > 0 ? detailsRes.records[0].get('c') : '';
+
+                debugLog(`[GraphRAG Agent] Extracted local context graph containing ${triplets.length} facts.`);
+                return res.json({
+                    contextType: "knowledge_subgraph",
+                    targetEntity: entityId,
+                    definition: baselineComment || "Axiomatic concept.",
+                    factsText: triplets.join('\n')
+                });
+            }
+
+            /**
+             * 3. CONNECT: Explains links across multi-entity assertions to capture background rules
+             */
+            case 'connect': {
+                const { entities } = params; // Expects array of concepts string ['FootballQuarterback', 'DougFlutie']
+                if (!entities || !Array.isArray(entities) || entities.length < 2) {
+                    return res.status(400).json({ error: "Connection mapping requires an array of at least 2 distinct entities." });
+                }
+
+                const source = entities[0];
+                const target = entities[1];
+
+                const query = `
+                    MATCH path = shortestPath((s)-[*1..15]-(t))
+                    WHERE (s.id = $source OR s.name = $source)
+                      AND (t.id = $target OR t.name = $target)
+                    RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
+                           [r IN relationships(path) | r.type] AS relChain
+                `;
+                const result = await session.run(query, { source, target });
+
+                if (result.records.length === 0) {
+                    return res.json({ contextType: "relationship_bridge", connected: false, message: `No ontological links connect '${source}' and '${target}' within bounds.` });
+                }
+
+                const record = result.records[0];
+                const nodeChain = record.get('nodeChain');
+                const relChain = record.get('relChain');
+
+                let dynamicStringPath = nodeChain[0];
+                for (let i = 0; i < relChain.length; i++) {
+                    dynamicStringPath += ` ==[${relChain[i]}]==> ${nodeChain[i + 1]}`;
+                }
+
+                debugLog(`[GraphRAG Agent] Linked entities successfully along custom rule line.`);
+                return res.json({
+                    contextType: "relationship_bridge",
+                    connected: true,
+                    pathString: dynamicStringPath,
+                    depth: relChain.length
+                });
+            }
+
+            default:
+                return res.status(404).json({ error: `Unknown action strategy: '${action}'.` });
+        }
+    } catch (err) {
+        console.error("[GraphRAG Agent Core Error]:", err);
+        return res.status(500).json({ error: "GraphRAG execution sub-routine failed.", details: err.message });
     } finally {
         await session.close();
     }
@@ -330,6 +397,5 @@ app.get('/*splat', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
-    // We always log the startup string regardless of DEBUG state
     console.log(`OpenCyc Explorer Engine online at http://192.168.1.196:${PORT}`);
 });
