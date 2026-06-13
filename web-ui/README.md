@@ -1,79 +1,87 @@
-# OpenCyc Knowledge Graph Explorer
+# OpenCyc Web UI & Inference Engine
 
-This repository contains a Node.js web application and interactive frontend designed to visualize and explore the OpenCyc knowledge graph. It connects directly to the Neo4j database populated by the Python ETL pipeline, providing an intuitive interface to navigate concepts, relationships, and metadata.
+This directory contains the Node.js backend (`server.js`) and the Cytoscape.js frontend (`public/index.html`) for interacting with the OpenCyc Neo4j database. 
+
+It provides three distinct ways to interact with the knowledge graph: a visual graph explorer, an Expert Inference Engine for advanced logical queries, and a dedicated GraphRAG API for Large Language Model (LLM) agents.
+
+## Setup & Running
+
+1. Install dependencies:
+   ```bash
+npm install
+```
+2. Configure your Neo4j credentials. By default, the server looks for `neo4j` / `helloworld` at `bolt://192.168.1.196:7687`, but you can override these using environment variables:
+   ```bash
+   export NEO4J_URI="bolt://localhost:7687"
+   export NEO4J_USER="neo4j"
+   export NEO4J_PASSWORD="yourpassword"
+```
+3. Start the server:
+   ```bash
+node server.js
+```
+   *The server will automatically detect your machine's local network IP and print the access URL to the console.*
 
 ## Features
 
-* **Interactive Graph Visualization:** Built with [Cytoscape.js](https://js.cytoscape.org/), allowing users to zoom, pan, drag nodes, and explore complex graph connections dynamically.
-* **Dynamic Property Inspector:** A responsive sidebar that displays rich metadata when a node is selected, including aliases, definitions, and Wikipedia links.
-* **Smart Text Parsing:** Automatically detects OpenCyc concept references (e.g., `#$Dog`) and standard URLs within the `comment`/definition fields, converting them into clickable links for seamless navigation.
-* **Layout Toggles:** Switch between different graph layouts (e.g., force-directed, hierarchical) to best visualize the current data cluster.
-* **REST API:** A lightweight Express backend providing an `/api/explore` endpoint to fetch targeted subgraphs from Neo4j.
+### 1. Visual Explorer (`public/index.html`)
+A Single Page Application (SPA) utilizing Cytoscape.js and Bootstrap 5. 
+*   **Search**: Look up concepts by exact ID, Name, or partial match.
+*   **Basic Inference**: Quickly find Ancestors (`TYPE`, `SUBCLASSOF`) or Descendants of a target concept.
+*   **Relationship Proofs**: Calculate and visualize the shortest logical path between two arbitrary concepts.
 
-## Tech Stack
+### 2. Expert Inference Engine (UI Modal)
+Accessible via the frontend UI, this tool allows for highly customized graph traversals:
+*   **Modes**: Discovery (find all related nodes) or Pathfinding (prove relation to a target).
+*   **Directionality**: Filter by Incoming, Outgoing, or Bidirectional edges.
+*   **Depth Control**: Specify exact hop limits (1-50).
+*   **Edge Filtering**: Constrain traversals to specific relationship types.
 
-* **Backend:** Node.js, Express.js
-* **Database Driver:** `neo4j-driver`
-* **Frontend:** HTML5, CSS3, Vanilla JavaScript
-* **Visualization:** Cytoscape.js
+### 3. GraphRAG Agent API (`/api/agent/graphrag`)
+A case-insensitive, robust JSON API designed specifically for LLM tool-calling workflows. It supports three distinct actions:
 
-## Prerequisites
-
-* [Node.js](https://nodejs.org/) (v14 or higher recommended)
-* A running Neo4j instance containing the OpenCyc data (imported via the Python script in this project)
-
-## Installation & Setup
-
-1. **Clone the repository and navigate to the application directory:**
+#### A. Entity Resolution (`resolve`)
+Finds the exact internal OpenCyc ID and definitions based on fuzzy text matching.
 ```bash
-   cd opencyc-graph-explorer
-   ```
-
-2. **Install dependencies:**
-```bash
-   npm install
-   ```
-
-3. **Configure the Database Connection:**
-   Open `server.js` (or your `.env` file, if configured) and update the Neo4j connection details to match your database:
-```javascript
-   const uri = 'bolt://localhost:7687'; // or your Neo4j URI
-   const user = 'neo4j';
-   const password = 'your_password';
-   ```
-
-## Running the Application
-
-Start the Node.js server:
-
-```bash
-node server.js
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "resolve",
+    "params": { "text": "Quarterback" }
+  }'
 ```
 
-By default, the server will listen on port `3000`. Open your browser and navigate to `http://localhost:3000` to access the explorer.
-
-## Deployment: Nginx Reverse Proxy Setup
-
-If you are deploying this application behind an Nginx reverse proxy, ensure your `proxy_pass` directive includes the trailing slash. This prevents path routing errors where the application tries to load static assets from the wrong directory level.
-
-**Example Nginx Configuration:**
-
-```nginx
-server {
-    listen 80;
-    server_name yourdomain.com;
-
-    location /opencyc/ {
-        # The trailing slash is required to strip '/opencyc' from the forwarded request
-        proxy_pass http://localhost:3000/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+#### B. Knowledge Subgraph Extraction (`subgraph`)
+Extracts the local topology around a concept, returning a flattened list of semantic triplets (`Subject --[Predicate]--> Object`) suitable for LLM context windows.
+```bash
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "subgraph",
+    "params": {
+      "entityId": "Football Quarterback",
+      "depth": 1,
+      "limit": 25
     }
-}
+  }'
 ```
 
-## License
+#### C. Concept Bridging (`connect`)
+Discovers the shortest logical path connecting two disparate concepts, returning the exact node and edge chain.
+```bash
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "connect",
+    "params": {
+      "entities": ["Doug Flutie", "Football Quarterback"]
+    }
+  }'
+```
 
-This project is licensed under the MIT License. Copyright (c) 2026 Andrew Marcum.
+## Backend Architecture (`server.js`)
+*   **Express.js**: Handles routing and API endpoints.
+*   **Neo4j-Driver**: Manages the connection pool and executes Cypher queries.
+*   **Case-Insensitive Resolution**: All core endpoints utilize `toLower()` Cypher string matching to prevent capitalization mismatches between user input, LLM output, and the database schema.
+*   **Dynamic IP Binding**: Utilizes Node's native `os.networkInterfaces()` to serve the UI accurately across local networks.
+```

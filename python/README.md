@@ -1,20 +1,20 @@
 # OpenCyc Knowledge Graph Importer
 
-This repository contains a robust Python ETL (Extract, Transform, Load) script designed to ingest, clean, and map the OpenCyc ontology into a Property Graph database (Neo4j) or a cleaned RDF Turtle format. 
+This repository contains a robust Python ETL (Extract, Transform, Load) script designed to ingest, clean, and map the OpenCyc ontology into a Property Graph database (Neo4j) or a cleaned RDF Turtle format.
 
-OpenCyc's raw OWL files rely heavily on obscure GUIDs (e.g., `Mx4rvViALpwpEbGdrcN5Y29ycA`) for both nodes and relationships. This pipeline resolves those GUIDs into plain English labels, cleans up metadata, and creates a highly readable, queryable knowledge graph.
+OpenCyc's raw OWL files rely heavily on obscure GUIDs (e.g., `Mx4rvViALpwpEbGdrcN5Y29ycA`) for both nodes and relationships. This pipeline resolves those GUIDs into plain English labels, cleans up metadata, and creates a highly readable, queryable knowledge graph configured specifically to support GraphRAG and our custom inference engines.
 
 ## Features
 
 * **Intelligent Name Resolution:** Replaces unreadable OpenCyc GUIDs with their primary English `rdfs:label` for both nodes and relationship predicates.
-* **Relationship Remapping:** Translates raw OWL predicates into standard, readable Neo4j relationship types (e.g., `IS_A`, `SUB_CLASS_OF`).
+* **Relationship Remapping:** Translates raw OWL predicates into strict, standard Neo4j relationship types required by the inference engine (e.g., converting instance and subclass relations exactly to `TYPE` and `SUBCLASSOF`).
 * **Metadata Cleaning:**
   * Consolidates alternate names and pluralizations into pipe-delimited `alias` fields.
   * Cleans up `comment` fields by stripping out defunct `sw.opencyc.org` URIs.
   * Normalizes Wikipedia links to ensure they are clickable HTTPS URLs.
 * **Dual Export Targets:**
   * **Neo4j:** Uses batched transactions and constraints for high-performance ingestion.
-  * **RDF (Turtle):** Generates a clean, custom `.ttl` file (`http://opencyc.org/converted/`) utilizing the resolved English terminology.
+  * **RDF (Turtle):** Generates a clean, custom `.ttl` file utilizing the resolved English terminology.
 
 ## Prerequisites
 
@@ -70,7 +70,7 @@ You can override any of the default file paths or database connection strings us
 | Argument | Default Value | Description |
 | :--- | :--- | :--- |
 | `--input-file` | `../opencyc-src/opencyc-latest.owl.gz` | Path to the compressed OpenCyc OWL file. |
-| `--rdf-output` | `../opencyc-src/opencyc-converted.ttl` | Path to save the exported RDF Turtle file. |
+| `--rdf-output` | `../export/opencyc-converted.ttl` | Path to save the exported RDF Turtle file. |
 | `--neo4j-uri` | `bolt://192.168.1.196:7687` | Connection URI for your Neo4j instance. |
 | `--neo4j-user` | `neo4j` | Neo4j database username. |
 | `--neo4j-password` | `helloworld` | Neo4j database password. |
@@ -84,7 +84,7 @@ uv run import_opencyc.py --all --input-file ./data/my-cyc.owl.gz --neo4j-uri bol
 
 ## Data Model (Neo4j)
 
-Once imported into Neo4j, the graph adheres to the following structure:
+Once imported into Neo4j, the graph adheres to the following structure, customized for the `server.js` exploration and inference logic:
 
 * **Nodes:** Labelled as `CycConcept`.
   * `name` (Primary Key): The resolved English name (e.g., "Dog").
@@ -92,7 +92,7 @@ Once imported into Neo4j, the graph adheres to the following structure:
   * `alias`: Pipe-delimited list of synonyms or pluralizations.
   * `comment`: Cleaned definition of the concept.
   * `wiki_url`: Clickable HTTPS link to the associated Wikipedia article.
-* **Relationships:** Dynamically named based on the translated predicate (e.g., `(Source)-[:IS_A]->(Target)`).
+* **Relationships:** Dynamically mapped based on the translated predicate (e.g., `(Source)-[:TYPE]->(Target)` or `(Source)-[:SUBCLASSOF]->(Target)`).
 
 ## Performance Notes
 
@@ -102,3 +102,4 @@ Parsing massive ontologies into memory requires sufficient RAM. The `rdflib` par
 ## License
 
 This project is licensed under the MIT License. Copyright (c) 2026 Andrew Marcum. See the file header for full license text.
+```

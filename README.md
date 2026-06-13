@@ -1,30 +1,35 @@
 # OpenCyc Graph
 
-A complete ecosystem for ingesting, transforming, and interactively exploring the OpenCyc ontology as a modern property graph.
+A complete ecosystem for ingesting, transforming, interactively exploring, and applying AI to the OpenCyc ontology as a modern property graph.
 
-OpenCyc's raw OWL data is historically difficult to read, heavily relying on obscure GUIDs (e.g., `Mx4rvViALpwpEbGdrcN5Y29ycA`) instead of human-readable names. This project solves that by providing an ETL pipeline to translate those GUIDs into plain English labels, alongside a web-based visualization tool to explore the resulting Knowledge Graph dynamically.
+OpenCyc's raw OWL data is historically difficult to read, heavily relying on obscure GUIDs (e.g., `Mx4rvViALpwpEbGdrcN5Y29ycA`) instead of human-readable names. This project solves that by providing an ETL pipeline to translate those GUIDs into plain English labels, alongside a web-based visualization tool and a dedicated GraphRAG API to explore and query the resulting Knowledge Graph dynamically.
 
 ## Repository Structure
 
 * **`opencyc-src/`**: A local directory containing the forked OpenCyc repository. This serves as the raw source data (primarily the `.owl.gz` files) for the pipeline.
-* **`python/`** *(or root depending on your layout)*: Contains the Python ETL script (`import_opencyc.py`) and `pyproject.toml` for cleaning and migrating the ontology.
-* **`web-ui/`** *(or root depending on your layout)*: Contains the Node.js/Express backend and the Cytoscape.js frontend application (`server.js`, `index.html`).
+* **`export/`**: Stores the processed, cleaned, and converted OpenCyc data (e.g., `opencyc-converted.ttl.gz`) ready for database ingestion.
+* **`python/`**: Contains the Python ETL script (`import_opencyc.py`) and `pyproject.toml` for cleaning and migrating the ontology.
+* **`web-ui/`**: Contains the Node.js/Express backend and the Cytoscape.js frontend application (`server.js`, `index.html`), including the inference engine and LLM API.
 
 ## Ecosystem Overview
 
 ### 1. The ETL Importer (Python)
 A robust Python script utilizing `rdflib` and the Neo4j driver to parse the raw OpenCyc OWL files. It uses `uv` for fast, modern dependency management via `pyproject.toml`.
-* **Intelligent Resolution:** Translates unreadable node GUIDs and relationship predicates into standard, readable English (e.g., converting raw relations to `IS_A`, `SUB_CLASS_OF`).
+* **Intelligent Resolution:** Translates unreadable node GUIDs and relationship predicates into standard, readable English (e.g., converting raw relations to `TYPE`, `SUBCLASSOF`).
 * **Data Cleaning:** Cleans definition comments by stripping dead `sw.opencyc.org` URIs, groups aliases/pluralizations into arrays, and normalizes Wikipedia links to valid HTTPS URLs.
 * **Flexible Export:** Configurable via CLI flags. Export to a local Neo4j database (`--neo4j`), output a cleaned RDF Turtle file (`--rdf`), or both (`--all`). Connections and batch sizes are fully customizable via arguments.
 
-### 2. The Graph Explorer (Node.js & UI)
-A web-based interface for traversing the converted Neo4j database.
-* **Backend API:** A lightweight Node.js/Express server providing a REST API (`/api/explore`) to execute case-insensitive searches and neighborhood expansion queries against Neo4j.
-* **Interactive Visualization:** A clean UI powered by Cytoscape.js. 
-  * Seamlessly toggle between "Force Directed" and "Hierarchical" graph layouts.
-  * Hover-based node isolation to easily trace connections in dense clusters.
-  * **Dynamic Sidebar:** A property inspector that elegantly renders array badges and automatically parses OpenCyc `#$Concepts` and URLs within comments, converting them into interactive buttons that fetch and expand the graph without reloading the page.
+### 2. The Graph Explorer & Inference Engine (Node.js & UI)
+A web-based interface for traversing and reasoning over the converted Neo4j database.
+* **Interactive Visualization:** A clean UI powered by Cytoscape.js featuring hover-based node isolation and a dynamic sidebar that converts OpenCyc `#$Concepts` in comments into clickable graph-expansion buttons.
+* **Basic Inference:** Quickly query upward subsumption (Ancestors) or downward subsumption (Descendants), and generate shortest-path logic proofs between two concepts.
+* **Expert Inference Engine:** An advanced modal allowing granular Cypher traversals. Supports Discovery and Pathfinding modes, adjustable maximum hop depth (1-50), directionality toggles, and specific edge-type filtering.
+
+### 3. GraphRAG Agent API (`/api/agent/graphrag`)
+A robust, case-insensitive REST API designed specifically for Large Language Model (LLM) agent workflows. It exposes the ontology to AI systems via three core strategies:
+* **`resolve`:** Fuzzily matches text strings from an LLM prompt to exact OpenCyc entity IDs and definitions.
+* **`subgraph`:** Extracts the localized topological network surrounding a concept, flattening it into a dense block of semantic triplets (`Subject --[Predicate]--> Object`) for LLM context windows.
+* **`connect`:** Automatically bridges knowledge gaps by finding the shortest ontological path between disparate entities discovered in a prompt.
 
 ## Getting Started
 
@@ -49,11 +54,13 @@ uv run import_opencyc.py --neo4j
 ### Step 2: Start the Explorer Server
 Navigate to the Node application directory, install the required packages, and start the backend:
 ```bash
+cd web-ui
 npm install
 node server.js
 ```
-By default, you can now open your browser and access the explorer at `http://localhost:3000`.
+The server will dynamically resolve your machine's local network IP address (e.g., `http://192.168.1.196:3000`) and print it to the console, allowing you to access the explorer from any device on your local network.
 
 ## License
 
 This project is licensed under the MIT License. Copyright (c) 2026 Andrew Marcum.
+```
