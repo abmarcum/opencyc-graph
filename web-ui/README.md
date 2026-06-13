@@ -8,7 +8,7 @@ It provides three distinct ways to interact with the knowledge graph: a visual g
 
 1. Install dependencies:
    ```bash
-npm install
+npm install express cors neo4j-driver
 ```
 2. Configure your Neo4j credentials. By default, the server looks for `neo4j` / `helloworld` at `bolt://localhost:7687`, but you can override these using environment variables:
    ```bash
