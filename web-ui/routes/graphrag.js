@@ -37,16 +37,29 @@ router.post('/', async (req, res) => {
             }
 
             case 'subgraph': {
-                const { entityId, depth = 1, limit = 50 } = params;
+                const { entityId, depth = 1, limit = 50, includeEdges, excludeEdges } = params;
                 if (!entityId) return res.status(400).json({ error: "Subgraph extraction requires an 'entityId'." });
 
                 const maxHops = Math.min(parseInt(depth), 2);
                 
+                let edgeFilter = '';
+                if (includeEdges && Array.isArray(includeEdges) && includeEdges.length > 0) {
+                    const safeIncludes = includeEdges.map(e => e.replace(/[^A-Z0-9_]/gi, ''));
+                    edgeFilter = `:${safeIncludes.join('|')}`;
+                }
+
+                let excludeCondition = '';
+                if (excludeEdges && Array.isArray(excludeEdges) && excludeEdges.length > 0) {
+                    const safeExcludes = excludeEdges.map(e => `'${e.replace(/[^A-Z0-9_]/gi, '')}'`);
+                    excludeCondition = `AND NOT type(rel) IN [${safeExcludes.join(',')}]`;
+                }
+                
                 const query = `
-                    MATCH path = (s)-[r*1..${maxHops}]-(m)
-                    WHERE s.id = $entityId OR s.name = $entityId OR s.lowercase_name = toLower($entityId)
+                    MATCH path = (s)-[r${edgeFilter}*1..${maxHops}]-(m)
+                    WHERE (s.id = $entityId OR s.name = $entityId OR s.lowercase_name = toLower($entityId))
                     UNWIND relationships(path) AS rel
                     WITH startNode(rel) AS sourceNode, rel, endNode(rel) AS targetNode
+                    WHERE 1=1 ${excludeCondition}
                     RETURN DISTINCT 
                         coalesce(sourceNode.name, sourceNode.id) AS subject,
                         rel.type AS predicate,
@@ -55,9 +68,13 @@ router.post('/', async (req, res) => {
                 `;
                 
                 const result = await session.run(query, { entityId, limit: neo4j.int(parseInt(limit)) });
-                const triplets = result.records.map(r => 
-                    `(${r.get('subject')}) --[${r.get('predicate')}]--> (${r.get('object')})`
-                );
+                
+                const triplets = result.records.map(r => {
+                    const sub = r.get('subject');
+                    const pred = r.get('predicate').replace(/_/g, ' ').toLowerCase();
+                    const obj = r.get('object');
+                    return `The concept "${sub}" ${pred} the concept "${obj}".`;
+                });
 
                 const detailsQuery = `
                     MATCH (n) 
@@ -85,11 +102,11 @@ router.post('/', async (req, res) => {
                 const target = entities[1];
 
                 const query = `
-                    MATCH path = shortestPath((s)-[*1..15]-(t))
+                    MATCH path = allShortestPaths((s)-[*1..15]-(t))
                     WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
                       AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
                     RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
-                           [r IN relationships(path) | r.type] AS relChain
+                           [r IN relationships(path) | r.type] AS relChain LIMIT 3
                 `;
                 const result = await session.run(query, { source, target });
 
@@ -97,20 +114,22 @@ router.post('/', async (req, res) => {
                     return res.json({ contextType: "relationship_bridge", connected: false, message: `No ontological links connect '${source}' and '${target}' within bounds.` });
                 }
 
-                const record = result.records[0];
-                const nodeChain = record.get('nodeChain');
-                const relChain = record.get('relChain');
+                const paths = result.records.map(record => {
+                    const nodeChain = record.get('nodeChain');
+                    const relChain = record.get('relChain');
 
-                let dynamicStringPath = nodeChain[0];
-                for (let i = 0; i < relChain.length; i++) {
-                    dynamicStringPath += ` ==[${relChain[i]}]==> ${nodeChain[i + 1]}`;
-                }
+                    let dynamicStringPath = nodeChain[0];
+                    for (let i = 0; i < relChain.length; i++) {
+                        dynamicStringPath += ` ==[${relChain[i]}]==> ${nodeChain[i + 1]}`;
+                    }
+                    return dynamicStringPath;
+                });
 
                 return res.json({
                     contextType: "relationship_bridge",
                     connected: true,
-                    pathString: dynamicStringPath,
-                    depth: relChain.length
+                    pathStrings: paths,
+                    depth: result.records[0].get('relChain').length
                 });
             }
 
