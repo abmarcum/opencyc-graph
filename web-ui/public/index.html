@@ -413,7 +413,8 @@ SOFTWARE.
                 { selector: 'node:selected', style: { 'background-color': '#f43f5e', 'border-color': '#fff', 'border-width': '3px', 'color': '#be123c', 'opacity': 1 } },
                 { selector: 'edge:selected', style: { 'line-color': '#f43f5e', 'target-arrow-color': '#f43f5e', 'width': 2, 'color': '#be123c', 'z-index': 99, 'opacity': 1, 'text-opacity': 1 } },
                 { selector: 'node.muted', style: { 'opacity': 0.15 } },
-                { selector: 'edge.muted', style: { 'opacity': 0.1 } }
+                { selector: 'edge.muted', style: { 'opacity': 0.1 } },
+                { selector: '.hidden-element', style: { 'display': 'none' } }
             ],
             layout: getLayoutConfig()
         });
@@ -437,6 +438,7 @@ SOFTWARE.
 
             if (target === cy) {
                 cy.elements().unselect();
+                cy.elements().removeClass('hidden-element');
                 contentContainer.innerHTML = `<div class="empty-state">Select any node or relationship edge to view its data.</div>`;
                 activeConcept = null;
                 infControls.style.display = 'none';
@@ -446,6 +448,10 @@ SOFTWARE.
             }
 
             if (target.isNode()) {
+                cy.elements().removeClass('hidden-element');
+                const neighborhood = target.neighborhood().add(target);
+                cy.elements().not(neighborhood).addClass('hidden-element');
+
                 const name = target.data('label') || target.id();
                 const rawProps = target.data('properties') || {};
 
