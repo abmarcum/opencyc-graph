@@ -639,7 +639,7 @@ SOFTWARE.
                     </div>
                 `).join('');
             } else {
-                resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">${data.error || "No similar concepts found."}</div>';
+                resultsDiv.innerHTML = `<div style="color: var(--text-secondary);">${data.error || "No similar concepts found."}</div>`;
             }
         } catch (e) {
             resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running vector search.</div>';
@@ -661,7 +661,7 @@ SOFTWARE.
             if (type === 'explain') {
                 if (data.inference) {
                     const pathsHtml = data.paths.map(p => {
-                        const formatted = p.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').replace(/--\[/g, '</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').replace(/\]/g, ']</em>');
+                        const formatted = p.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').replace(/--\\[/g, '</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').replace(/\\]/g, ']</em>');
                         return `<div style="margin-bottom: 12px;"><strong>${formatted}</strong></div>`;
                     }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
 
@@ -693,7 +693,10 @@ SOFTWARE.
                 </div>`;
             }
         } catch (error) {
-            resultsDiv.innerHTML = '<div style="color: #ef4444; padding: 8px;">Error computing proof.</div>';
+            console.error("UI Proof Error:", error);
+            resultsDiv.innerHTML = `<div style="color: #ef4444; padding: 8px;">Error computing proof: ${error.message}</div>`;
+        }
+    };
         }
     }
 
