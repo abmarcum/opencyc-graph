@@ -529,7 +529,7 @@ SOFTWARE.
         try {
             currentSearchTerm = '';
             currentSearchSkip = 0;
-            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skip: 0, limit: SEARCH_LIMIT }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skip: 0, limit: SEARCH_LIMIT }) });
             initCytoscape(await response.json());
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
@@ -542,7 +542,7 @@ SOFTWARE.
         currentSearchTerm = term;
         currentSearchSkip = 0;
         try {
-            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit: SEARCH_LIMIT }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit: SEARCH_LIMIT }) });
             const data = await response.json();
             cy.remove(cy.elements());
             cy.add(data);
@@ -557,7 +557,7 @@ SOFTWARE.
         currentSearchSkip += SEARCH_LIMIT;
         showLoader(true);
         try {
-            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit: SEARCH_LIMIT }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit: SEARCH_LIMIT }) });
             const data = await response.json();
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
@@ -568,7 +568,7 @@ SOFTWARE.
     async function expandNode(name) {
         showLoader(true);
         try {
-            const response = await fetch('/api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, skip: 0, limit: SEARCH_LIMIT }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, skip: 0, limit: SEARCH_LIMIT }) });
             cy.add(await response.json());
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
@@ -592,7 +592,7 @@ SOFTWARE.
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
         
         try {
-            const response = await fetch(`/api/inference/${type}?concept=${encodeURIComponent(activeConcept)}`);
+            const response = await fetch(`api/inference/${type}?concept=${encodeURIComponent(activeConcept)}`);
             const data = await response.json();
             
             if (type === 'ancestors' || type === 'descendants') {
@@ -629,7 +629,7 @@ SOFTWARE.
         const resultsDiv = document.getElementById('inference-results');
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing embeddings and vector search...</div>';
         try {
-            const response = await fetch(`/api/inference/similar-vector?concept=${encodeURIComponent(activeConcept)}`);
+            const response = await fetch(`api/inference/similar-vector?concept=${encodeURIComponent(activeConcept)}`);
             const data = await response.json();
             
             if (data.results && data.results.length > 0) {
@@ -656,7 +656,7 @@ SOFTWARE.
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
         
         try {
-            const url = '/api/inference/' + type + '?source=' + encodeURIComponent(activeConcept) + '&target=' + encodeURIComponent(target);
+            const url = 'api/inference/' + type + '?source=' + encodeURIComponent(activeConcept) + '&target=' + encodeURIComponent(target);
             const response = await fetch(url);
             const data = await response.json();
             
@@ -741,7 +741,7 @@ SOFTWARE.
 
         try {
             if (['lca', 'contradiction', 'similarity'].includes(payload.mode)) {
-                const url = '/api/inference/' + payload.mode + '?source=' + encodeURIComponent(payload.source) + '&target=' + encodeURIComponent(payload.target);
+                const url = 'api/inference/' + payload.mode + '?source=' + encodeURIComponent(payload.source) + '&target=' + encodeURIComponent(payload.target);
                 const response = await fetch(url);
                 const data = await response.json();
                 let outputHtml = '';
@@ -758,7 +758,7 @@ SOFTWARE.
                 return;
             }
 
-            const response = await fetch('/api/inference/advanced', {
+            const response = await fetch('api/inference/advanced', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -853,7 +853,7 @@ SOFTWARE.
         }
 
         try {
-            const response = await fetch('/api/agent/graphrag', {
+            const response = await fetch('api/agent/graphrag', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, params })
