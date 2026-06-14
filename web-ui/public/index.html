@@ -222,8 +222,9 @@ SOFTWARE.
                 </div>
 
                 <!-- EXPERT ENGINE TRIGGER -->
-                <div style="text-align: center; margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 12px;">
+                <div style="text-align: center; margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
                     <a class="wiki-link" onclick="openExpertPanel()" style="font-size: 11px;">⚙️ Open Expert Inference Engine ↗</a>
+                    <a class="wiki-link" onclick="openGraphragPanel()" style="font-size: 11px; color: #10b981;">🤖 Open GraphRAG API Sandbox ↗</a>
                 </div>
             </div>
 
@@ -307,6 +308,43 @@ SOFTWARE.
                 <div class="form-group">
                     <label>Engine Output</label>
                     <div id="expert-results-container" class="expert-results">Awaiting parameters...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GRAPHRAG API SANDBOX MODAL -->
+    <div id="graphrag-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>GraphRAG API Sandbox</h2>
+                <button class="close-btn" onclick="closeGraphragPanel()">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Agent Action</label>
+                        <select id="graphrag-action" onchange="window.toggleGraphragFields()">
+                            <option value="resolve">Entity Resolution (resolve)</option>
+                            <option value="subgraph">Context Expansion (subgraph)</option>
+                            <option value="connect">Logical Bridging (connect)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="graphrag-params-container" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1); margin-bottom: 12px;">
+                    <!-- Filled by JS -->
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
+                    <button class="primary" style="background: #059669; padding: 10px 24px;" onclick="window.executeGraphrag()">Send POST Request</button>
+                </div>
+
+                <div class="form-group">
+                    <label>JSON Response Payload</label>
+                    <div id="graphrag-results-container" class="expert-results" style="font-family: monospace; white-space: pre-wrap; font-size: 12px; color: #a7f3d0; background: #064e3b; border: 1px solid #047857; min-height: 150px;">Awaiting request...</div>
                 </div>
             </div>
         </div>
@@ -717,6 +755,81 @@ SOFTWARE.
             outBox.innerHTML = `<span style="color: #ef4444;">HTTP Post Error: ${error.message}</span>`;
         }
     }
+
+    // --- GRAPHRAG SANDBOX --- //
+    window.openGraphragPanel = function() {
+        document.getElementById('graphrag-modal').classList.add('open');
+        window.toggleGraphragFields();
+    };
+    window.closeGraphragPanel = function() {
+        document.getElementById('graphrag-modal').classList.remove('open');
+    };
+    window.toggleGraphragFields = function() {
+        const action = document.getElementById('graphrag-action').value;
+        const container = document.getElementById('graphrag-params-container');
+        if (action === 'resolve') {
+            container.innerHTML = `
+                <div class="form-group"><label>Text Prompt</label><input type="text" id="gr-text" value="Canadian" placeholder="Text to match..."></div>
+                <div class="form-row" style="margin-top:8px;">
+                    <div class="form-group"><label>Use Vector Embeddings</label><select id="gr-vector"><option value="true">True</option><option value="false">False</option></select></div>
+                    <div class="form-group"><label>Vector Threshold</label><input type="number" id="gr-threshold" step="0.05" value="0.4" style="width:100%"></div>
+                </div>
+            `;
+        } else if (action === 'subgraph') {
+            const defaultId = activeConcept || "Animal";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group" style="flex:2;"><label>Target Entity ID</label><input type="text" id="gr-entity" value="${defaultId}"></div>
+                    <div class="form-group" style="flex:1;"><label>Depth (Hops)</label><input type="number" id="gr-depth" value="1" min="1" max="2"></div>
+                </div>
+                <div class="form-row" style="margin-top:8px;">
+                    <div class="form-group"><label>Include Edges (comma sep)</label><input type="text" id="gr-include" placeholder="e.g. SUBCLASSOF, TYPE"></div>
+                    <div class="form-group"><label>Exclude Edges (comma sep)</label><input type="text" id="gr-exclude" placeholder="e.g. CONCEPT_IN_SYSTEM"></div>
+                </div>
+            `;
+        } else if (action === 'connect') {
+            const defaultSource = activeConcept || "Dog";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group"><label>Entity A</label><input type="text" id="gr-ent1" value="${defaultSource}"></div>
+                    <div class="form-group"><label>Entity B</label><input type="text" id="gr-ent2" value="Cat"></div>
+                </div>
+            `;
+        }
+    };
+    window.executeGraphrag = async function() {
+        const action = document.getElementById('graphrag-action').value;
+        const outBox = document.getElementById('graphrag-results-container');
+        outBox.innerHTML = 'Transmitting POST /api/agent/graphrag...';
+
+        let params = {};
+        if (action === 'resolve') {
+            params.text = document.getElementById('gr-text').value;
+            params.useVector = document.getElementById('gr-vector').value === 'true';
+            params.threshold = parseFloat(document.getElementById('gr-threshold').value);
+        } else if (action === 'subgraph') {
+            params.entityId = document.getElementById('gr-entity').value;
+            params.depth = parseInt(document.getElementById('gr-depth').value);
+            const inc = document.getElementById('gr-include').value.trim();
+            const exc = document.getElementById('gr-exclude').value.trim();
+            if (inc) params.includeEdges = inc.split(',').map(s=>s.trim());
+            if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim());
+        } else if (action === 'connect') {
+            params.entities = [document.getElementById('gr-ent1').value, document.getElementById('gr-ent2').value];
+        }
+
+        try {
+            const response = await fetch('/api/agent/graphrag', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, params })
+            });
+            const data = await response.json();
+            outBox.innerHTML = JSON.stringify(data, null, 2);
+        } catch (e) {
+            outBox.innerHTML = '<span style="color: #ef4444;">Error calling GraphRAG API: ' + e.message + '</span>';
+        }
+    };
 
     window.onload = loadInitialGraph;
 </script>
