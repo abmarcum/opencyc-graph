@@ -531,11 +531,68 @@ SOFTWARE.
         });
 
         cy.on('dbltap', 'node', function(evt) { expandNode(evt.target.id()); });
+        applyNodeImages();
     }
 
     let currentSearchTerm = '';
     let currentSearchSkip = 0;
     const SEARCH_LIMIT = 50;
+
+    async function applyNodeImages() {
+        const nodes = cy.nodes();
+        for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node.data('hasImageProcessed')) continue;
+            node.data('hasImageProcessed', true);
+
+            const props = node.data('properties') || {};
+            const name = node.data('label') || node.id();
+            
+            let bgUrl = null;
+            if (props.wiki_url) {
+                try {
+                    const title = props.wiki_url.split('/').pop();
+                    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.thumbnail && data.thumbnail.source) {
+                            bgUrl = data.thumbnail.source;
+                        }
+                    }
+                } catch(e) {}
+            }
+            
+            if (!bgUrl) {
+                const n = name.toLowerCase();
+                let emoji = '🧩';
+                if (n.includes('person') || n.includes('player') || n.includes('actor') || n.includes('politician') || n.includes('king') || n.includes('queen') || n.includes('man') || n.includes('woman') || n.includes('president') || n.includes('user')) emoji = '👤';
+                else if (n.includes('country') || n.includes('city') || n.includes('province') || n.includes('geographical') || n.includes('location') || n.includes('state') || n.includes('nation') || n.includes('region')) emoji = '🌍';
+                else if (n.includes('company') || n.includes('organization') || n.includes('corporation') || n.includes('business') || n.includes('agency')) emoji = '🏢';
+                else if (n.includes('animal') || n.includes('dog') || n.includes('cat') || n.includes('bird') || n.includes('fish') || n.includes('insect') || n.includes('horse')) emoji = '🐾';
+                else if (n.includes('software') || n.includes('computer') || n.includes('system') || n.includes('programming') || n.includes('algorithm') || n.includes('network') || n.includes('app')) emoji = '💻';
+                else if (n.includes('event') || n.includes('war') || n.includes('battle') || n.includes('election') || n.includes('holiday')) emoji = '📅';
+                else if (n.includes('book') || n.includes('novel') || n.includes('document') || n.includes('publication') || n.includes('magazine') || n.includes('paper')) emoji = '📖';
+                else if (n.includes('movie') || n.includes('film') || n.includes('video') || n.includes('cinema')) emoji = '🎬';
+                else if (n.includes('music') || n.includes('song') || n.includes('album') || n.includes('audio') || n.includes('instrument')) emoji = '🎵';
+                else if (n.includes('vehicle') || n.includes('car') || n.includes('aircraft') || n.includes('ship') || n.includes('transport') || n.includes('train')) emoji = '🚗';
+                else if (n.includes('food') || n.includes('fruit') || n.includes('vegetable') || n.includes('meat') || n.includes('beverage') || n.includes('drink')) emoji = '🍎';
+                else if (n.includes('sport') || n.includes('game') || n.includes('play')) emoji = '⚽';
+                else if (n.includes('science') || n.includes('physics') || n.includes('chemistry') || n.includes('biology')) emoji = '🔬';
+                else if (n.includes('disease') || n.includes('medical') || n.includes('health') || n.includes('doctor')) emoji = '⚕️';
+                else if (n.includes('law') || n.includes('legal') || n.includes('court') || n.includes('judge')) emoji = '⚖️';
+                else if (n.includes('art') || n.includes('painting') || n.includes('sculpture')) emoji = '🎨';
+                else if (n.includes('weapon') || n.includes('gun') || n.includes('bomb') || n.includes('military')) emoji = '⚔️';
+                else if (n.includes('concept') || n.includes('collection') || n.includes('set') || n.includes('group')) emoji = '📦';
+                
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b" /><text x="50" y="68" font-size="55" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
+                bgUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+            }
+            
+            node.style('background-image', bgUrl);
+            node.style('background-fit', 'cover');
+            node.style('background-image-opacity', '1');
+        }
+    }
 
     async function loadInitialGraph() {
         showLoader(true);
@@ -561,6 +618,7 @@ SOFTWARE.
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
+            applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
@@ -575,6 +633,7 @@ SOFTWARE.
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
+            applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
@@ -585,6 +644,7 @@ SOFTWARE.
             cy.add(await response.json());
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
+            applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
