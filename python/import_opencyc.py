@@ -280,7 +280,6 @@ def ingest_ontology(args):
                 for rel_type, edges in remapped_edges.items():
                     total_edge_batches = (len(edges) // args.batch_size) + 1
                     for i, batch in enumerate(chunker(edges, args.batch_size), 1):
-                    for i, batch in enumerate(chunker(edges, args.batch_size), 1):
                         session.execute_write(insert_edges_batch, rel_type, batch)
                     print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
 
