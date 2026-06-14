@@ -32,31 +32,34 @@ from urllib.parse import quote
 from rdflib import Graph, URIRef, Literal, Namespace
 from rdflib.namespace import RDF, RDFS, OWL
 from neo4j import GraphDatabase
+from typing import Any, Dict, Iterator, List
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # Suppress rdflib's noisy datatype conversion errors
 logging.getLogger("rdflib.term").setLevel(logging.CRITICAL)
 
-def get_short_name(graph, node):
+def get_short_name(graph: Graph, node: Any) -> str:
     """Formats URIs cleanly."""
     try:
         return graph.namespace_manager.compute_qname(node)[2]
     except Exception:
         return str(node).split('#')[-1].split('/')[-1]
 
-def clean_key(key_string):
+def clean_key(key_string: str) -> str:
     """Ensures property and relationship names are valid in Neo4j."""
     return re.sub(r'[^A-Za-z0-9]', '_', key_string)
 
-def chunker(seq, size):
+def chunker(seq: List[Any], size: int) -> Iterator[List[Any]]:
     """Yields successive chunks for Neo4j batching."""
     for pos in range(0, len(seq), size):
         yield seq[pos:pos + size]
 
 # --- Neo4j Transaction Functions ---
 
-def setup_database(tx):
+def setup_database(tx: Any):
     """Ensures MERGE operations are fast."""
     tx.run("CREATE CONSTRAINT cyc_concept_name IF NOT EXISTS FOR (c:CycConcept) REQUIRE c.name IS UNIQUE")
+    tx.run("CREATE INDEX cyc_lowercase_name IF NOT EXISTS FOR (c:CycConcept) ON (c.lowercase_name)")
 
 def insert_nodes_batch(tx, batch):
     query = """
@@ -225,6 +228,7 @@ def ingest_ontology(args):
     for guid, data in nodes_dict.items():
         final_name = data.pop('_primary_label', guid)
         data['guid'] = guid 
+        data['lowercase_name'] = final_name.lower()
         
         final_nodes.append({
             "name": final_name,
@@ -264,19 +268,30 @@ def ingest_ontology(args):
         with GraphDatabase.driver(args.neo4j_uri, auth=(args.neo4j_user, args.neo4j_password)) as driver:
             with driver.session() as session:
                 session.execute_write(setup_database)
-                
-                total_node_batches = (len(final_nodes) // args.batch_size) + 1
-                
-                print("   Writing Nodes...")
-                for i, batch in enumerate(chunker(final_nodes, args.batch_size), 1):
-                    session.execute_write(insert_nodes_batch, batch)
+            
+            def insert_nodes(batch):
+                with driver.session() as s:
+                    s.execute_write(insert_nodes_batch, batch)
+                    
+            def insert_edges(rel_type, batch):
+                with driver.session() as s:
+                    s.execute_write(insert_edges_batch, rel_type, batch)
+
+            total_node_batches = (len(final_nodes) // args.batch_size) + 1
+            
+            print("   Writing Nodes using ThreadPoolExecutor...")
+            with ThreadPoolExecutor(max_workers=4) as executor:
+                futures = [executor.submit(insert_nodes, batch) for batch in chunker(final_nodes, args.batch_size)]
+                for i, future in enumerate(as_completed(futures), 1):
+                    future.result() # Catch any exceptions
                     print(f"   -> Wrote Node Batch {i}/{total_node_batches}")
 
-                print("   Writing Relationships...")
+            print("   Writing Relationships using ThreadPoolExecutor...")
+            with ThreadPoolExecutor(max_workers=4) as executor:
                 for rel_type, edges in remapped_edges.items():
-                    total_edge_batches = (len(edges) // args.batch_size) + 1
-                    for i, batch in enumerate(chunker(edges, args.batch_size), 1):
-                        session.execute_write(insert_edges_batch, rel_type, batch)
+                    futures = [executor.submit(insert_edges, rel_type, batch) for batch in chunker(edges, args.batch_size)]
+                    for future in as_completed(futures):
+                        future.result()
                     print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
     else:
         print("--- Skipping Neo4j export ---")

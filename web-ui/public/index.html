@@ -35,22 +35,22 @@ SOFTWARE.
     <style>
         :root {
             --bg-main: #f8fafc;
-            --bg-card: #ffffff;
+            --bg-card: rgba(255, 255, 255, 0.75);
             --text-primary: #0f172a;
             --text-secondary: #64748b;
-            --accent-primary: #6366f1;
-            --accent-hover: #4f46e5;
-            --border-color: #e2e8f0;
-            --node-bg: #818cf8;
+            --accent-primary: #8b5cf6;
+            --accent-hover: #7c3aed;
+            --border-color: rgba(226, 232, 240, 0.6);
+            --node-bg: #a78bfa;
             --edge-color: #cbd5e1;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
         
         /* Default Desktop Layout */
-        body { font-family: 'Inter', sans-serif; color: var(--text-primary); background: var(--bg-main); display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+        body { font-family: 'Inter', sans-serif; color: var(--text-primary); background: radial-gradient(circle at center, #ffffff 0%, #f1f5f9 100%); display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
 
-        .sidebar { width: 400px; background: var(--bg-card); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.03); z-index: 10; flex-shrink: 0; }
+        .sidebar { width: 400px; background: var(--bg-card); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.03); z-index: 10; flex-shrink: 0; }
         .sidebar-header { padding: 24px; border-bottom: 1px solid var(--border-color); }
         .sidebar-header h1 { font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
         .sidebar-header p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
@@ -178,6 +178,7 @@ SOFTWARE.
                 <button class="primary" onclick="searchConcept()">Search Graph</button>
                 <button class="secondary" onclick="loadInitialGraph()">Reset View</button>
             </div>
+            <button class="secondary" onclick="loadMoreNodes()" style="margin-top: 8px;">Load More Results</button>
         </div>
 
         <div class="control-section">
@@ -462,10 +463,16 @@ SOFTWARE.
         cy.on('dbltap', 'node', function(evt) { expandNode(evt.target.id()); });
     }
 
+    let currentSearchTerm = '';
+    let currentSearchSkip = 0;
+    const SEARCH_LIMIT = 50;
+
     async function loadInitialGraph() {
         showLoader(true);
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+            currentSearchTerm = '';
+            currentSearchSkip = 0;
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skip: 0, limit: SEARCH_LIMIT }) });
             initCytoscape(await response.json());
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
@@ -474,10 +481,25 @@ SOFTWARE.
         const term = document.getElementById('search-input').value;
         if (!term) return;
         showLoader(true);
+        currentSearchTerm = term;
+        currentSearchSkip = 0;
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, skip: 0, limit: SEARCH_LIMIT }) });
             const data = await response.json();
             cy.remove(cy.elements());
+            cy.add(data);
+            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            cy.layout(getLayoutConfig()).run();
+        } catch (e) { console.error(e); } finally { showLoader(false); }
+    }
+
+    async function loadMoreNodes() {
+        if (!currentSearchTerm) return;
+        currentSearchSkip += SEARCH_LIMIT;
+        showLoader(true);
+        try {
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, skip: currentSearchSkip, limit: SEARCH_LIMIT }) });
+            const data = await response.json();
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
@@ -487,7 +509,7 @@ SOFTWARE.
     async function expandNode(name) {
         showLoader(true);
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, skip: 0, limit: SEARCH_LIMIT }) });
             cy.add(await response.json());
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
