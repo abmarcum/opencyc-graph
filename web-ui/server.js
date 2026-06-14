@@ -46,9 +46,25 @@ function getLocalIpAddress() {
     return 'localhost';
 }
 
+const ENABLE_DEBUG_LOGGING = process.env.DEBUG === 'true' || false; // Set to true or run with DEBUG=true to see API requests
+
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+if (ENABLE_DEBUG_LOGGING) {
+    console.log("[DEBUG] Detailed API request logging is ENABLED.");
+    app.use((req, res, next) => {
+        console.log(`\n[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
+        if (Object.keys(req.query).length > 0) console.log('Query:', req.query);
+        if (Object.keys(req.body).length > 0) console.log('Body:', req.body);
+        const start = Date.now();
+        res.on('finish', () => {
+            console.log(`-> Responded with status ${res.statusCode} in ${Date.now() - start}ms`);
+        });
+        next();
+    });
+}
 
 app.use(express.static(path.join(__dirname, 'public')));
 
