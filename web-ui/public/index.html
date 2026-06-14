@@ -207,22 +207,22 @@ SOFTWARE.
                 </p>
                 
                 <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-                    <button class="secondary" onclick="runInference('ancestors')" style="font-size: 11px; padding: 6px;">Ancestors</button>
-                    <button class="secondary" onclick="runInference('descendants')" style="font-size: 11px; padding: 6px;">Descendants</button>
-                    <button class="secondary" onclick="runInference('inheritance')" style="font-size: 11px; padding: 6px;">Inherit Properties</button>
-                    <button class="secondary" onclick="runVectorSimilar()" style="font-size: 11px; padding: 6px; border-color: rgba(16, 185, 129, 0.4); color: #10b981; margin-top: 4px;">Find Semantically Similar (k-NN)</button>
+                    <button class="secondary" onclick="setHighlight(this); runInference('ancestors')" style="font-size: 11px; padding: 6px;">Ancestors</button>
+                    <button class="secondary" onclick="setHighlight(this); runInference('descendants')" style="font-size: 11px; padding: 6px;">Descendants</button>
+                    <button class="secondary" onclick="setHighlight(this); runInference('inheritance')" style="font-size: 11px; padding: 6px;">Inherit Properties</button>
+                    <button class="secondary" onclick="setHighlight(this); runVectorSimilar()" style="font-size: 11px; padding: 6px; margin-top: 4px;">Find Semantically Similar (k-NN)</button>
                 </div>
                 
                 <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
                     <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Targeted Analysis</span>
                     <input type="text" id="proof-target" placeholder="Target concept (e.g., Animal)" style="padding: 8px 12px; font-size: 13px;">
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="explainRelationship('explain')" style="font-size: 11px; padding: 6px;">Prove (Paths)</button>
-                        <button class="primary" onclick="explainRelationship('lca')" style="font-size: 11px; padding: 6px;">Find LCA</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('explain')" style="font-size: 11px; padding: 6px;">Prove (Paths)</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('lca')" style="font-size: 11px; padding: 6px;">Find LCA</button>
                     </div>
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="explainRelationship('contradiction')" style="font-size: 11px; padding: 6px; background: #b91c1c;">Contradiction</button>
-                        <button class="primary" onclick="explainRelationship('similarity')" style="font-size: 11px; padding: 6px; background: #059669;">Jaccard Score</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('contradiction')" style="font-size: 11px; padding: 6px; background: #b91c1c;">Contradiction</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('similarity')" style="font-size: 11px; padding: 6px; background: #059669;">Jaccard Score</button>
                     </div>
                 </div>
 
@@ -460,10 +460,17 @@ SOFTWARE.
                 infControls.style.display = 'block';
                 infEmpty.style.display = 'none';
                 infResults.innerHTML = '';
+                
+                const buttons = infControls.querySelectorAll('button');
+                buttons.forEach(b => {
+                    b.style.opacity = '1';
+                    b.style.boxShadow = 'none';
+                    b.style.transform = 'scale(1)';
+                });
 
                 let rowsHtml = '';
                 Object.entries(rawProps).forEach(([key, val]) => {
-                    if (key === 'guid' || key === 'name') return;
+                    if (key === 'guid' || key === 'name' || key === 'embedding') return;
                     let displayVal = val;
                     if (Array.isArray(val)) {
                         displayVal = val.map(v => `<span class="array-badge">${v}</span>`).join(' ');
@@ -592,6 +599,20 @@ SOFTWARE.
     };
 
     // --- BASIC INFERENCE ENGINE --- //
+    function setHighlight(btn) {
+        const container = document.getElementById('inference-controls');
+        const buttons = container.querySelectorAll('button');
+        buttons.forEach(b => {
+            b.style.opacity = '0.4';
+            b.style.boxShadow = 'none';
+            b.style.transform = 'scale(0.98)';
+            b.style.transition = 'all 0.2s';
+        });
+        btn.style.opacity = '1';
+        btn.style.boxShadow = '0 0 0 2px var(--accent-primary)';
+        btn.style.transform = 'scale(1.02)';
+    }
+
     async function runInference(type) {
         if (!activeConcept) return;
         const resultsDiv = document.getElementById('inference-results');
