@@ -256,7 +256,7 @@ router.get('/similar-vector', async (req, res) => {
         // Find nearest 6 nodes (excluding the target node itself)
         const vectorQuery = `
             CALL db.index.vector.queryNodes('node_embedding', 6, $vector) YIELD node AS n, score
-            WHERE n.name <> $concept AND n.id <> $concept
+            WHERE n.name <> $concept AND coalesce(n.id, '') <> $concept
             RETURN n.name AS name, n.id AS id, score
             LIMIT 5
         `;
