@@ -304,17 +304,19 @@ def ingest_ontology(args):
                         embeddings = model.encode(texts)
                         query = """
                         UNWIND $records AS record
-                        MATCH (n) WHERE n.id = record.id OR n.name = record.id
+                        MATCH (n:CycConcept {name: record.name})
                         SET n.embedding = record.embedding
                         """
-                        records = [{'id': b['id'], 'embedding': emb.tolist()} for b, emb in zip(batch, embeddings)]
+                        records = [{'name': b['name'], 'embedding': emb.tolist()} for b, emb in zip(batch, embeddings)]
                         tx.run(query, records=records)
 
                     embed_data = []
                     for node in final_nodes:
-                        text_to_embed = f"{node.get('name', '')} {node.get('comment', '')}".strip()
+                        name = node.get('name', '')
+                        comment = node.get('properties', {}).get('comment', '')
+                        text_to_embed = f"{name} {comment}".strip()
                         if text_to_embed:
-                            embed_data.append({'id': node['id'], 'text': text_to_embed})
+                            embed_data.append({'name': name, 'text': text_to_embed})
 
                     total_emb_batches = (len(embed_data) // 500) + 1
                     for i, batch in enumerate(chunker(embed_data, 500), 1):
