@@ -655,13 +655,14 @@ SOFTWARE.
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
         
         try {
-            const response = await fetch(`/api/inference/${type}?source=${encodeURIComponent(activeConcept)}&target=${encodeURIComponent(target)}`);
+            const url = 'api/inference/' + type + '?source=' + encodeURIComponent(activeConcept) + '&target=' + encodeURIComponent(target);
+            const response = await fetch(url);
             const data = await response.json();
             
             if (type === 'explain') {
                 if (data.inference) {
                     const pathsHtml = data.paths.map(p => {
-                        const formatted = p.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').replace(/--\[/g, '</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').replace(/\]/g, ']</em>');
+                        const formatted = p.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').split('--[').join('</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').split(']').join(']</em>');
                         return `<div style="margin-bottom: 12px;"><strong>${formatted}</strong></div>`;
                     }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
 
@@ -739,7 +740,8 @@ SOFTWARE.
 
         try {
             if (['lca', 'contradiction', 'similarity'].includes(payload.mode)) {
-                const response = await fetch(`api/inference/${payload.mode}?source=${encodeURIComponent(payload.source)}&target=${encodeURIComponent(payload.target)}`);
+                const url = 'api/inference/' + payload.mode + '?source=' + encodeURIComponent(payload.source) + '&target=' + encodeURIComponent(payload.target);
+                const response = await fetch(url);
                 const data = await response.json();
                 let outputHtml = '';
                 if (payload.mode === 'lca') {
@@ -771,7 +773,7 @@ SOFTWARE.
             if (data.type === 'proof') {
                 outputHtml += `<span style="color: #4ade80;">Success: Optimal Paths Found</span>\n\n`;
                 data.proofs.forEach((p, idx) => {
-                    const formattedPath = p.proof.replace(/--\[/g, '\n  └─[').replace(/\]-->/g, ']─→ ');
+                    const formattedPath = p.proof.split('--[').join('\n  └─[').split(']-->').join(']─→ ');
                     outputHtml += `<span style="color: #94a3b8;">Path ${idx + 1} (${p.steps} degrees):\n${formattedPath}</span>\n\n`;
                 });
             } else {
