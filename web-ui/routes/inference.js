@@ -15,7 +15,7 @@ router.get('/ancestors', async (req, res) => {
         if (!exactName) return res.json({ target: concept, inferredAncestors: [], message: "Node not found." });
 
         const query = `
-            MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..25]->(ancestor)
+            MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(ancestor)
             WHERE c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
             RETURN DISTINCT coalesce(ancestor.name, ancestor.id) AS inferredName, ancestor.comment AS definition LIMIT 100
         `;
@@ -39,7 +39,7 @@ router.get('/descendants', async (req, res) => {
         if (!exactName) return res.json({ target: concept, inferredDescendants: [], message: "Node not found." });
 
         const query = `
-            MATCH (descendant)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..25]->(c)
+            MATCH (descendant)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(c)
             WHERE c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
             RETURN DISTINCT coalesce(descendant.name, descendant.id) AS inferredName, descendant.guid AS guid LIMIT 100
         `;
@@ -64,7 +64,7 @@ router.get('/explain', async (req, res) => {
         if (!sourceName || !targetName) return res.json({ inference: false, message: `Validation failed.` });
 
         const query = `
-            MATCH path = allShortestPaths((s)-[*1..10]-(t))
+            MATCH path = allShortestPaths((s)-[*1..4]-(t))
             WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
               AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
             RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels LIMIT 3
@@ -155,8 +155,8 @@ router.get('/lca', async (req, res) => {
         if (!sourceName || !targetName) return res.json({ message: 'Validation failed' });
 
         const query = `
-            MATCH pathA = (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..15]->(ancestor)
-            MATCH pathB = (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..15]->(ancestor)
+            MATCH pathA = (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..4]->(ancestor)
+            MATCH pathB = (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..4]->(ancestor)
             WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
               AND (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
               AND NOT toLower(coalesce(ancestor.name, '')) IN ['thing', 'entity', 'individual', 'collection', 'setormodelikeconcept']
@@ -177,8 +177,8 @@ router.get('/contradiction', async (req, res) => {
     const session = driver.session();
     try {
         const query = `
-            MATCH (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..10]->(a_anc)
-            MATCH (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..10]->(b_anc)
+            MATCH (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..4]->(a_anc)
+            MATCH (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..4]->(b_anc)
             MATCH (a_anc)-[:DISJOINTWITH]-(b_anc)
             WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
               AND (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
@@ -198,7 +198,7 @@ router.get('/inheritance', async (req, res) => {
     const session = driver.session();
     try {
         const query = `
-            MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..10]->(anc)-[r]->(val)
+            MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..4]->(anc)-[r]->(val)
             WHERE (c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept))
               AND type(r) <> 'TYPE' AND type(r) <> 'SUBCLASSOF' AND type(r) <> 'DISJOINTWITH'
             RETURN DISTINCT coalesce(anc.name, anc.id) AS source, type(r) AS property, coalesce(val.name, val.id) AS value LIMIT 20
