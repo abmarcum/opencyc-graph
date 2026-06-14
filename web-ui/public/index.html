@@ -207,22 +207,22 @@ SOFTWARE.
                 </p>
                 
                 <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-                    <button class="secondary" onclick="runInference('ancestors')" style="font-size: 11px; padding: 6px;">Ancestors</button>
-                    <button class="secondary" onclick="runInference('descendants')" style="font-size: 11px; padding: 6px;">Descendants</button>
-                    <button class="secondary" onclick="runInference('inheritance')" style="font-size: 11px; padding: 6px;">Inherit Properties</button>
-                    <button class="secondary" onclick="runVectorSimilar()" style="font-size: 11px; padding: 6px; border-color: rgba(16, 185, 129, 0.4); color: #10b981; margin-top: 4px;">Find Semantically Similar (k-NN)</button>
+                    <button class="secondary" onclick="setHighlight(this); runInference('ancestors')" style="font-size: 11px; padding: 6px;">Ancestors</button>
+                    <button class="secondary" onclick="setHighlight(this); runInference('descendants')" style="font-size: 11px; padding: 6px;">Descendants</button>
+                    <button class="secondary" onclick="setHighlight(this); runInference('inheritance')" style="font-size: 11px; padding: 6px;">Inherit Properties</button>
+                    <button class="secondary" onclick="setHighlight(this); runVectorSimilar()" style="font-size: 11px; padding: 6px; margin-top: 4px;">Find Semantically Similar (k-NN)</button>
                 </div>
                 
                 <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
                     <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Targeted Analysis</span>
                     <input type="text" id="proof-target" placeholder="Target concept (e.g., Animal)" style="padding: 8px 12px; font-size: 13px;">
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="explainRelationship('explain')" style="font-size: 11px; padding: 6px;">Prove (Paths)</button>
-                        <button class="primary" onclick="explainRelationship('lca')" style="font-size: 11px; padding: 6px;">Find LCA</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('explain')" style="font-size: 11px; padding: 6px;">Prove (Paths)</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('lca')" style="font-size: 11px; padding: 6px;">Find LCA</button>
                     </div>
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="explainRelationship('contradiction')" style="font-size: 11px; padding: 6px; background: #b91c1c;">Contradiction</button>
-                        <button class="primary" onclick="explainRelationship('similarity')" style="font-size: 11px; padding: 6px; background: #059669;">Jaccard Score</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('contradiction')" style="font-size: 11px; padding: 6px; background: #b91c1c;">Contradiction</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('similarity')" style="font-size: 11px; padding: 6px; background: #059669;">Jaccard Score</button>
                     </div>
                 </div>
 
@@ -413,7 +413,8 @@ SOFTWARE.
                 { selector: 'node:selected', style: { 'background-color': '#f43f5e', 'border-color': '#fff', 'border-width': '3px', 'color': '#be123c', 'opacity': 1 } },
                 { selector: 'edge:selected', style: { 'line-color': '#f43f5e', 'target-arrow-color': '#f43f5e', 'width': 2, 'color': '#be123c', 'z-index': 99, 'opacity': 1, 'text-opacity': 1 } },
                 { selector: 'node.muted', style: { 'opacity': 0.15 } },
-                { selector: 'edge.muted', style: { 'opacity': 0.1 } }
+                { selector: 'edge.muted', style: { 'opacity': 0.1 } },
+                { selector: '.hidden-element', style: { 'display': 'none' } }
             ],
             layout: getLayoutConfig()
         });
@@ -436,7 +437,9 @@ SOFTWARE.
             const infResults = document.getElementById('inference-results');
 
             if (target === cy) {
+                cy.animate({ fit: { eles: cy.elements(), padding: 50 } }, { duration: 500 });
                 cy.elements().unselect();
+                cy.elements().removeClass('hidden-element');
                 contentContainer.innerHTML = `<div class="empty-state">Select any node or relationship edge to view its data.</div>`;
                 activeConcept = null;
                 infControls.style.display = 'none';
@@ -446,6 +449,11 @@ SOFTWARE.
             }
 
             if (target.isNode()) {
+                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
+                cy.elements().removeClass('hidden-element');
+                const neighborhood = target.neighborhood().add(target);
+                cy.elements().not(neighborhood).addClass('hidden-element');
+
                 const name = target.data('label') || target.id();
                 const rawProps = target.data('properties') || {};
 
@@ -454,10 +462,17 @@ SOFTWARE.
                 infControls.style.display = 'block';
                 infEmpty.style.display = 'none';
                 infResults.innerHTML = '';
+                
+                const buttons = infControls.querySelectorAll('button');
+                buttons.forEach(b => {
+                    b.style.opacity = '1';
+                    b.style.boxShadow = 'none';
+                    b.style.transform = 'scale(1)';
+                });
 
                 let rowsHtml = '';
                 Object.entries(rawProps).forEach(([key, val]) => {
-                    if (key === 'guid' || key === 'name') return;
+                    if (key === 'guid' || key === 'name' || key === 'embedding') return;
                     let displayVal = val;
                     if (Array.isArray(val)) {
                         displayVal = val.map(v => `<span class="array-badge">${v}</span>`).join(' ');
@@ -495,6 +510,7 @@ SOFTWARE.
                     </div>
                 `;
             } else if (target.isEdge()) {
+                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
                 const edgeLabel = target.data('label');
                 const sourceNode = cy.getElementById(target.data('source')).data('label') || target.data('source');
                 const targetNode = cy.getElementById(target.data('target')).data('label') || target.data('target');
@@ -518,11 +534,71 @@ SOFTWARE.
         });
 
         cy.on('dbltap', 'node', function(evt) { expandNode(evt.target.id()); });
+        applyNodeImages();
     }
 
     let currentSearchTerm = '';
     let currentSearchSkip = 0;
     const SEARCH_LIMIT = 50;
+
+    function getConceptEmoji(name) {
+        const n = (name || '').toLowerCase();
+        if (n.includes('person') || n.includes('player') || n.includes('actor') || n.includes('politician') || n.includes('king') || n.includes('queen') || n.includes('man') || n.includes('woman') || n.includes('president') || n.includes('user')) return '👤';
+        if (n.includes('country') || n.includes('city') || n.includes('province') || n.includes('geographical') || n.includes('location') || n.includes('state') || n.includes('nation') || n.includes('region')) return '🌍';
+        if (n.includes('company') || n.includes('organization') || n.includes('corporation') || n.includes('business') || n.includes('agency')) return '🏢';
+        if (n.includes('animal') || n.includes('dog') || n.includes('cat') || n.includes('bird') || n.includes('fish') || n.includes('insect') || n.includes('horse')) return '🐾';
+        if (n.includes('software') || n.includes('computer') || n.includes('system') || n.includes('programming') || n.includes('algorithm') || n.includes('network') || n.includes('app')) return '💻';
+        if (n.includes('event') || n.includes('war') || n.includes('battle') || n.includes('election') || n.includes('holiday')) return '📅';
+        if (n.includes('book') || n.includes('novel') || n.includes('document') || n.includes('publication') || n.includes('magazine') || n.includes('paper')) return '📖';
+        if (n.includes('movie') || n.includes('film') || n.includes('video') || n.includes('cinema')) return '🎬';
+        if (n.includes('music') || n.includes('song') || n.includes('album') || n.includes('audio') || n.includes('instrument')) return '🎵';
+        if (n.includes('vehicle') || n.includes('car') || n.includes('aircraft') || n.includes('ship') || n.includes('transport') || n.includes('train')) return '🚗';
+        if (n.includes('food') || n.includes('fruit') || n.includes('vegetable') || n.includes('meat') || n.includes('beverage') || n.includes('drink')) return '🍎';
+        if (n.includes('sport') || n.includes('game') || n.includes('play')) return '⚽';
+        if (n.includes('science') || n.includes('physics') || n.includes('chemistry') || n.includes('biology')) return '🔬';
+        if (n.includes('disease') || n.includes('medical') || n.includes('health') || n.includes('doctor')) return '⚕️';
+        if (n.includes('law') || n.includes('legal') || n.includes('court') || n.includes('judge')) return '⚖️';
+        if (n.includes('art') || n.includes('painting') || n.includes('sculpture')) return '🎨';
+        if (n.includes('weapon') || n.includes('gun') || n.includes('bomb') || n.includes('military')) return '⚔️';
+        if (n.includes('concept') || n.includes('collection') || n.includes('set') || n.includes('group')) return '📦';
+        return '🧩';
+    }
+
+    async function applyNodeImages() {
+        const nodes = cy.nodes();
+        for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node.data('hasImageProcessed')) continue;
+            node.data('hasImageProcessed', true);
+
+            const props = node.data('properties') || {};
+            const name = node.data('label') || node.id();
+            
+            let bgUrl = null;
+            if (props.wiki_url) {
+                try {
+                    const title = props.wiki_url.split('/').pop();
+                    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.thumbnail && data.thumbnail.source) {
+                            bgUrl = data.thumbnail.source;
+                        }
+                    }
+                } catch(e) {}
+            }
+            
+            if (!bgUrl) {
+                let emoji = getConceptEmoji(name);
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b" /><text x="50" y="68" font-size="55" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
+                bgUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+            }
+            
+            node.style('background-image', bgUrl);
+            node.style('background-fit', 'cover');
+            node.style('background-image-opacity', '1');
+        }
+    }
 
     async function loadInitialGraph() {
         showLoader(true);
@@ -548,6 +624,7 @@ SOFTWARE.
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
+            applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
@@ -562,6 +639,7 @@ SOFTWARE.
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
             cy.layout(getLayoutConfig()).run();
+            applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
@@ -571,21 +649,58 @@ SOFTWARE.
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, skip: 0, limit: SEARCH_LIMIT }) });
             cy.add(await response.json());
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
-            cy.layout(getLayoutConfig()).run();
+            
+            return new Promise(resolve => {
+                const layout = cy.layout(getLayoutConfig());
+                layout.on('layoutstop', () => {
+                    applyNodeImages();
+                    resolve();
+                });
+                layout.run();
+            });
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
     window.triggerNodeSearch = function(e, nodeName) {
         e.preventDefault(); e.stopPropagation();
         document.getElementById('search-input').value = nodeName;
-        expandNode(nodeName);
-        setTimeout(() => {
+        expandNode(nodeName).then(() => {
             const targetNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
             if (targetNode.length > 0) { cy.elements().unselect(); targetNode.select(); }
-        }, 800);
+        });
+    };
+
+    window.handleNodeClick = async function(nodeName) {
+        document.getElementById('search-input').value = nodeName;
+        
+        const existingNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+        if (existingNode.length > 0) {
+            existingNode.trigger('tap');
+            return;
+        }
+
+        await expandNode(nodeName);
+        const targetNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+        if (targetNode.length > 0) {
+            targetNode.trigger('tap');
+        }
     };
 
     // --- BASIC INFERENCE ENGINE --- //
+    function setHighlight(btn) {
+        const container = document.getElementById('inference-controls');
+        const buttons = container.querySelectorAll('button');
+        buttons.forEach(b => {
+            b.style.opacity = '0.4';
+            b.style.boxShadow = 'none';
+            b.style.transform = 'scale(0.98)';
+            b.style.transition = 'all 0.2s';
+        });
+        btn.style.opacity = '1';
+        btn.style.boxShadow = '0 0 0 2px var(--accent-primary)';
+        btn.style.transform = 'scale(1.02)';
+    }
+
     async function runInference(type) {
         if (!activeConcept) return;
         const resultsDiv = document.getElementById('inference-results');
@@ -603,7 +718,7 @@ SOFTWARE.
                 }
                 resultsDiv.innerHTML = list.map(item => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color);">
-                        <a class="node-link" onclick="handleNodeClick('${item.name}')">${item.name}</a>
+                        <a class="node-link" onclick="handleNodeClick('${item.name}')">${getConceptEmoji(item.name)} ${item.name}</a>
                     </div>
                 `).join('');
             } else if (type === 'inheritance') {
@@ -615,7 +730,7 @@ SOFTWARE.
                 resultsDiv.innerHTML = props.map(p => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); font-size: 11px;">
                         <strong style="color:var(--accent-primary)">${p.property}</strong>: <span style="color:var(--text-primary)">${p.value}</span> <br>
-                        <span style="color:var(--text-secondary)">Inherited from: ${p.inheritedFrom}</span>
+                        <span style="color:var(--text-secondary)">Inherited from: <a class="node-link" onclick="handleNodeClick('${p.inheritedFrom}')" style="font-size:10px; padding:2px 4px; border:none; background:none;">${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}</a></span>
                     </div>
                 `).join('');
             }
@@ -635,7 +750,7 @@ SOFTWARE.
             if (data.results && data.results.length > 0) {
                 resultsDiv.innerHTML = data.results.map(r => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-                        <a class="node-link" onclick="handleNodeClick('${r.name}')">${r.name}</a>
+                        <a class="node-link" onclick="handleNodeClick('${r.name}')">${getConceptEmoji(r.name)} ${r.name}</a>
                         <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(r.score * 100).toFixed(1)}% match</span>
                     </div>
                 `).join('');
