@@ -437,6 +437,7 @@ SOFTWARE.
             const infResults = document.getElementById('inference-results');
 
             if (target === cy) {
+                cy.animate({ fit: { eles: cy.elements(), padding: 50 } }, { duration: 500 });
                 cy.elements().unselect();
                 cy.elements().removeClass('hidden-element');
                 contentContainer.innerHTML = `<div class="empty-state">Select any node or relationship edge to view its data.</div>`;
@@ -448,6 +449,7 @@ SOFTWARE.
             }
 
             if (target.isNode()) {
+                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
                 cy.elements().removeClass('hidden-element');
                 const neighborhood = target.neighborhood().add(target);
                 cy.elements().not(neighborhood).addClass('hidden-element');
@@ -508,6 +510,7 @@ SOFTWARE.
                     </div>
                 `;
             } else if (target.isEdge()) {
+                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
                 const edgeLabel = target.data('label');
                 const sourceNode = cy.getElementById(target.data('source')).data('label') || target.data('source');
                 const targetNode = cy.getElementById(target.data('target')).data('label') || target.data('target');
@@ -666,7 +669,6 @@ SOFTWARE.
         
         const existingNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
         if (existingNode.length > 0) {
-            cy.animate({ center: { eles: existingNode }, zoom: 1.5 }, { duration: 500 });
             existingNode.trigger('tap');
             return;
         }
@@ -675,7 +677,6 @@ SOFTWARE.
         setTimeout(() => {
             const targetNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
             if (targetNode.length > 0) {
-                cy.animate({ center: { eles: targetNode }, zoom: 1.5 }, { duration: 500 });
                 targetNode.trigger('tap');
             }
         }, 800);
