@@ -365,10 +365,10 @@ SOFTWARE.
 
     function getLayoutConfig() {
         return activeLayoutMode === 'tree' ? {
-            name: 'breadthfirst', directed: true, spacingFactor: 1.1, animate: true, animationDuration: 500
+            name: 'breadthfirst', directed: true, spacingFactor: 1.5, animate: true, animationDuration: 500
         } : {
             name: 'cose', animate: true, animationDuration: 500, padding: 50,
-            nodeRepulsion: () => 6000, idealEdgeLength: () => 100, edgeElasticity: () => 50, gravity: 1.2
+            nodeRepulsion: () => 400000, idealEdgeLength: () => 150, edgeElasticity: () => 50, gravity: 0.8
         };
     }
 
@@ -406,11 +406,12 @@ SOFTWARE.
                         'label': 'data(label)', 'font-family': 'Inter', 'font-size': '9px', 'color': '#94a3b8',
                         'text-background-opacity': 1, 'text-background-color': '#1e293b', 'text-background-padding': '3px',
                         'text-background-shape': 'roundrectangle', 'edge-text-rotation': 'autorotate',
-                        'transition-property': 'opacity, line-color, target-arrow-color', 'transition-duration': '0.2s'
+                        'transition-property': 'opacity, line-color, target-arrow-color', 'transition-duration': '0.2s',
+                        'opacity': 0.4, 'text-opacity': 0.6
                     }
                 },
-                { selector: 'node:selected', style: { 'background-color': '#f43f5e', 'border-color': '#fff', 'border-width': '3px', 'color': '#be123c' } },
-                { selector: 'edge:selected', style: { 'line-color': '#f43f5e', 'target-arrow-color': '#f43f5e', 'width': 2, 'color': '#be123c', 'z-index': 99 } },
+                { selector: 'node:selected', style: { 'background-color': '#f43f5e', 'border-color': '#fff', 'border-width': '3px', 'color': '#be123c', 'opacity': 1 } },
+                { selector: 'edge:selected', style: { 'line-color': '#f43f5e', 'target-arrow-color': '#f43f5e', 'width': 2, 'color': '#be123c', 'z-index': 99, 'opacity': 1, 'text-opacity': 1 } },
                 { selector: 'node.muted', style: { 'opacity': 0.15 } },
                 { selector: 'edge.muted', style: { 'opacity': 0.1 } }
             ],
