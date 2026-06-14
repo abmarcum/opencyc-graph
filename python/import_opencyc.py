@@ -295,7 +295,7 @@ def ingest_ontology(args):
                         return
 
                     try:
-                        session.execute_write(lambda tx: tx.run("CREATE VECTOR INDEX node_embedding IF NOT EXISTS FOR (n:Concept) ON (n.embedding) OPTIONS {indexConfig: { `vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}"))
+                        session.execute_write(lambda tx: tx.run("CREATE VECTOR INDEX node_embedding IF NOT EXISTS FOR (n:CycConcept) ON (n.embedding) OPTIONS {indexConfig: { `vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}"))
                     except Exception as e:
                         print(f"   Note: Could not create vector index (might already exist or Neo4j version doesn't support it): {e}")
 
