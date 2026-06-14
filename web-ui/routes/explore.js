@@ -1,4 +1,5 @@
 const express = require('express');
+const neo4j = require('neo4j-driver');
 const router = express.Router();
 const { driver, debugLog } = require('../services/neo4j');
 
@@ -10,7 +11,6 @@ router.post('/', async (req, res) => {
     const numSkip = parseInt(skip, 10);
     const numLimit = parseInt(limit, 10);
     let queryParams = { skip: neo4j.int(numSkip), limit: neo4j.int(numLimit) };
-    const neo4j = require('neo4j-driver'); // needed for neo4j.int
 
     if (name) {
         cypherQuery = `
