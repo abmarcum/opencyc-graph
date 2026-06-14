@@ -586,12 +586,12 @@ SOFTWARE.
 
     // --- BASIC INFERENCE ENGINE --- //
     async function runInference(type) {
-        if (!selectedConcept) return;
+        if (!activeConcept) return;
         const resultsDiv = document.getElementById('inference-results');
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
         
         try {
-            const response = await fetch(`/api/inference/${type}?concept=${encodeURIComponent(selectedConcept)}`);
+            const response = await fetch(`/api/inference/${type}?concept=${encodeURIComponent(activeConcept)}`);
             const data = await response.json();
             
             if (type === 'ancestors' || type === 'descendants') {
@@ -624,11 +624,11 @@ SOFTWARE.
     }
 
     async function runVectorSimilar() {
-        if (!selectedConcept) return;
+        if (!activeConcept) return;
         const resultsDiv = document.getElementById('inference-results');
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing embeddings and vector search...</div>';
         try {
-            const response = await fetch(`/api/inference/similar-vector?concept=${encodeURIComponent(selectedConcept)}`);
+            const response = await fetch(`/api/inference/similar-vector?concept=${encodeURIComponent(activeConcept)}`);
             const data = await response.json();
             
             if (data.results && data.results.length > 0) {
@@ -647,7 +647,7 @@ SOFTWARE.
     }
 
     async function explainRelationship(type = 'explain') {
-        if (!selectedConcept) return;
+        if (!activeConcept) return;
         const target = document.getElementById('proof-target').value.trim();
         if (!target) return alert('Please enter a target concept.');
         
@@ -655,7 +655,7 @@ SOFTWARE.
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
         
         try {
-            const response = await fetch(`/api/inference/${type}?source=${encodeURIComponent(selectedConcept)}&target=${encodeURIComponent(target)}`);
+            const response = await fetch(`/api/inference/${type}?source=${encodeURIComponent(activeConcept)}&target=${encodeURIComponent(target)}`);
             const data = await response.json();
             
             if (type === 'explain') {
