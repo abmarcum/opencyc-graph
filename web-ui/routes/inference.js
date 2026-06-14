@@ -50,12 +50,12 @@ router.get('/descendants', async (req, res) => {
     } finally { await session.close(); }
 });
 
-// 3. Explain Relationship (Shortest Path Logic Proof)
+// 3. Explain Relationship (All Shortest Paths Proof)
 router.get('/explain', async (req, res) => {
     const { source, target } = req.query;
     if (!source || !target) return res.status(400).json({ error: 'Both source and target concepts required' });
 
-    debugLog(`\n[INFERENCE] --- Shortest Path Proof Initiated ---`);
+    debugLog(`\n[INFERENCE] --- All Shortest Paths Proof Initiated ---`);
     const session = driver.session();
     try {
         const sourceName = await checkNodeExists(session, source);
@@ -63,22 +63,24 @@ router.get('/explain', async (req, res) => {
         if (!sourceName || !targetName) return res.json({ inference: false, message: `Validation failed.` });
 
         const query = `
-            MATCH path = shortestPath((s)-[:TYPE|SUBCLASSOF*1..25]->(t))
+            MATCH path = allShortestPaths((s)-[:TYPE|SUBCLASSOF*1..25]->(t))
             WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
               AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
-            RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels
+            RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels LIMIT 3
         `;
         const result = await session.run(query, { source, target });
         if (result.records.length === 0) return res.json({ inference: false, message: `No path found.` });
 
-        const record = result.records[0];
-        const nodes = record.get('logicNodes').map(n => n.properties.name || n.properties.id);
-        const relTypes = record.get('logicRels').map(r => r.properties.label || r.type);
+        const paths = result.records.map(record => {
+            const nodes = record.get('logicNodes').map(n => n.properties.name || n.properties.id);
+            const relTypes = record.get('logicRels').map(r => r.properties.label || r.type);
 
-        let proof = nodes[0];
-        for (let i = 0; i < relTypes.length; i++) proof += ` --[${relTypes[i]}]--> ${nodes[i + 1]}`;
+            let proof = nodes[0];
+            for (let i = 0; i < relTypes.length; i++) proof += ` --[${relTypes[i]}]--> ${nodes[i + 1]}`;
+            return proof;
+        });
 
-        res.json({ inference: true, source, target, steps: nodes.length - 1, proof });
+        res.json({ inference: true, source, target, paths, steps: result.records[0].get('logicNodes').length - 1 });
     } catch (error) {
         res.status(500).json({ error: 'Failed to compute logical proof' });
     } finally { await session.close(); }
@@ -136,6 +138,97 @@ router.post('/advanced', async (req, res) => {
     } catch (error) {
         res.status(500).json({ success: false, error: error.message });
     } finally { await session.close(); }
+});
+
+// 5. Lowest Common Ancestor (LCA)
+router.get('/lca', async (req, res) => {
+    const { source, target } = req.query;
+    if (!source || !target) return res.status(400).json({ error: 'Both source and target required' });
+
+    const session = driver.session();
+    try {
+        const sourceName = await checkNodeExists(session, source);
+        const targetName = await checkNodeExists(session, target);
+        if (!sourceName || !targetName) return res.json({ message: 'Validation failed' });
+
+        const query = `
+            MATCH pathA = (a)-[:TYPE|SUBCLASSOF*1..15]->(ancestor)
+            MATCH pathB = (b)-[:TYPE|SUBCLASSOF*1..15]->(ancestor)
+            WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
+              AND (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
+              AND NOT toLower(coalesce(ancestor.name, '')) IN ['thing', 'entity', 'individual', 'collection', 'setormodelikeconcept']
+            RETURN coalesce(ancestor.name, ancestor.id) AS lcaName, length(pathA) + length(pathB) AS totalDist
+            ORDER BY totalDist ASC LIMIT 1
+        `;
+        const result = await session.run(query, { source, target });
+        if (result.records.length === 0) return res.json({ message: 'No meaningful common ancestor found.' });
+        res.json({ lca: result.records[0].get('lcaName'), distance: result.records[0].get('totalDist').toNumber() });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+    finally { await session.close(); }
+});
+
+// 6. Contradiction Detection (Disjointness)
+router.get('/contradiction', async (req, res) => {
+    const { source, target } = req.query;
+    if (!source || !target) return res.status(400).json({ error: 'Both required' });
+    const session = driver.session();
+    try {
+        const query = `
+            MATCH (a)-[:TYPE|SUBCLASSOF*0..10]->(a_anc)
+            MATCH (b)-[:TYPE|SUBCLASSOF*0..10]->(b_anc)
+            MATCH (a_anc)-[:DISJOINTWITH]-(b_anc)
+            WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
+              AND (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
+            RETURN coalesce(a_anc.name, a_anc.id) AS aName, coalesce(b_anc.name, b_anc.id) AS bName LIMIT 1
+        `;
+        const result = await session.run(query, { source, target });
+        if (result.records.length === 0) return res.json({ contradiction: false, message: 'No contradiction detected.' });
+        const rec = result.records[0];
+        res.json({ contradiction: true, message: `Contradiction: ${rec.get('aName')} is structurally disjoint with ${rec.get('bName')}.` });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+    finally { await session.close(); }
+});
+
+// 7. Property Inheritance
+router.get('/inheritance', async (req, res) => {
+    const { concept } = req.query;
+    const session = driver.session();
+    try {
+        const query = `
+            MATCH (c)-[:TYPE|SUBCLASSOF*1..10]->(anc)-[r]->(val)
+            WHERE (c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept))
+              AND type(r) <> 'TYPE' AND type(r) <> 'SUBCLASSOF' AND type(r) <> 'DISJOINTWITH'
+            RETURN DISTINCT coalesce(anc.name, anc.id) AS source, type(r) AS property, coalesce(val.name, val.id) AS value LIMIT 20
+        `;
+        const result = await session.run(query, { concept });
+        const properties = result.records.map(r => ({
+            inheritedFrom: r.get('source'),
+            property: r.get('property'),
+            value: r.get('value')
+        }));
+        res.json({ target: concept, properties });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+    finally { await session.close(); }
+});
+
+// 8. Semantic Similarity (Jaccard on ancestors)
+router.get('/similarity', async (req, res) => {
+    const { source, target } = req.query;
+    const session = driver.session();
+    try {
+        const query = `
+            MATCH (a)-[:TYPE|SUBCLASSOF*1..4]->(n) WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
+            WITH collect(distinct id(n)) as a_anc
+            MATCH (b)-[:TYPE|SUBCLASSOF*1..4]->(m) WHERE (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
+            WITH a_anc, collect(distinct id(m)) as b_anc
+            WITH [x IN a_anc WHERE x IN b_anc] AS intersection, a_anc + [x IN b_anc WHERE NOT x IN a_anc] AS union
+            RETURN size(intersection) * 1.0 / size(union) as similarity
+        `;
+        const result = await session.run(query, { source, target });
+        if (result.records.length === 0) return res.json({ similarity: 0 });
+        res.json({ similarity: result.records[0].get('similarity') });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+    finally { await session.close(); }
 });
 
 module.exports = router;

@@ -202,14 +202,23 @@ SOFTWARE.
                     Target: <strong id="selected-concept-name" style="color: var(--accent-primary);">None</strong>
                 </p>
                 
-                <div class="btn-group" style="margin-bottom: 12px;">
-                    <button class="secondary" onclick="runInference('ancestors')" style="font-size: 12px; padding: 8px;">Find Ancestors</button>
-                    <button class="secondary" onclick="runInference('descendants')" style="font-size: 12px; padding: 8px;">Find Descendants</button>
+                <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <button class="secondary" onclick="runInference('ancestors')" style="font-size: 11px; padding: 6px;">Ancestors</button>
+                    <button class="secondary" onclick="runInference('descendants')" style="font-size: 11px; padding: 6px;">Descendants</button>
+                    <button class="secondary" onclick="runInference('inheritance')" style="font-size: 11px; padding: 6px;">Inherit Properties</button>
                 </div>
                 
-                <div style="display: flex; gap: 8px;">
+                <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Targeted Analysis</span>
                     <input type="text" id="proof-target" placeholder="Target concept (e.g., Animal)" style="padding: 8px 12px; font-size: 13px;">
-                    <button class="primary" onclick="explainRelationship()" style="font-size: 12px; padding: 8px 16px; white-space: nowrap; flex: 0 1 auto;">Prove</button>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="primary" onclick="explainRelationship('explain')" style="font-size: 11px; padding: 6px;">Prove (Paths)</button>
+                        <button class="primary" onclick="explainRelationship('lca')" style="font-size: 11px; padding: 6px;">Find LCA</button>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="primary" onclick="explainRelationship('contradiction')" style="font-size: 11px; padding: 6px; background: #b91c1c;">Contradiction</button>
+                        <button class="primary" onclick="explainRelationship('similarity')" style="font-size: 11px; padding: 6px; background: #059669;">Jaccard Score</button>
+                    </div>
                 </div>
 
                 <!-- EXPERT ENGINE TRIGGER -->
@@ -529,45 +538,91 @@ SOFTWARE.
 
     // --- BASIC INFERENCE ENGINE --- //
     async function runInference(type) {
-        if (!activeConcept) return;
+        if (!selectedConcept) return;
         const resultsDiv = document.getElementById('inference-results');
-        resultsDiv.innerHTML = '<div style="color:var(--text-secondary); text-align:center; padding: 10px;"><em>Running engine...</em></div>';
+        resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
+        
         try {
-            const response = await fetch(`api/inference/${type}?concept=${encodeURIComponent(activeConcept)}`);
+            const response = await fetch(`/api/inference/${type}?concept=${encodeURIComponent(selectedConcept)}`);
             const data = await response.json();
-            let html = `<div style="font-weight:600; color:var(--text-primary); margin-bottom: 8px;">Inferred ${type.charAt(0).toUpperCase() + type.slice(1)}:</div><ul style="padding-left: 24px; color:var(--text-secondary); line-height: 1.8;">`;
-            const list = type === 'ancestors' ? data.inferredAncestors : data.inferredDescendants;
-            if (list.length === 0) {
-                html = `<div class="empty-state" style="margin-top:0;">No logical ${type} found.</div>`;
-            } else {
-                list.forEach(item => { html += `<li><a class="node-link" style="margin: 2px 0; font-size: 11.5px;" onclick="triggerNodeSearch(event, '${item.name}')">${item.name}</a></li>`; });
-                html += '</ul>';
+            
+            if (type === 'ancestors' || type === 'descendants') {
+                const list = type === 'ancestors' ? data.inferredAncestors : data.inferredDescendants;
+                if (!list || list.length === 0) {
+                    resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">No results found.</div>';
+                    return;
+                }
+                resultsDiv.innerHTML = list.map(item => `
+                    <div style="padding: 8px; border-bottom: 1px solid var(--border-color);">
+                        <a class="node-link" onclick="handleNodeClick('${item.name}')">${item.name}</a>
+                    </div>
+                `).join('');
+            } else if (type === 'inheritance') {
+                const props = data.properties;
+                if (!props || props.length === 0) {
+                    resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">No inherited properties found.</div>';
+                    return;
+                }
+                resultsDiv.innerHTML = props.map(p => `
+                    <div style="padding: 8px; border-bottom: 1px solid var(--border-color); font-size: 11px;">
+                        <strong style="color:var(--accent-primary)">${p.property}</strong>: <span style="color:var(--text-primary)">${p.value}</span> <br>
+                        <span style="color:var(--text-secondary)">Inherited from: ${p.inheritedFrom}</span>
+                    </div>
+                `).join('');
             }
-            resultsDiv.innerHTML = html;
-        } catch (error) {
-            resultsDiv.innerHTML = '<div style="color: #ef4444; padding: 8px;">Error running inference.</div>';
-            console.error(error);
+        } catch (e) {
+            resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running inference.</div>';
         }
     }
 
-    async function explainRelationship() {
-        if (!activeConcept) return;
-        const targetNode = document.getElementById('proof-target').value.trim();
-        if (!targetNode) { alert("Please enter a target concept."); return; }
+    async function explainRelationship(type = 'explain') {
+        if (!selectedConcept) return;
+        const target = document.getElementById('proof-target').value.trim();
+        if (!target) return alert('Please enter a target concept.');
+        
         const resultsDiv = document.getElementById('inference-results');
-        resultsDiv.innerHTML = '<div style="color:var(--text-secondary); text-align:center; padding: 10px;"><em>Computing shortest proof...</em></div>';
+        resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
+        
         try {
-            const response = await fetch(`api/inference/explain?source=${encodeURIComponent(activeConcept)}&target=${encodeURIComponent(targetNode)}`);
+            const response = await fetch(`/api/inference/${type}?source=${encodeURIComponent(selectedConcept)}&target=${encodeURIComponent(target)}`);
             const data = await response.json();
-            if (data.inference) {
-                const formattedProof = data.proof.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').replace(/--\[/g, '</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').replace(/\]/g, ']</em>');
-                resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proof Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;"><strong>${formattedProof}</strong></div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${data.steps}</div></div>`;
-            } else {
-                resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${data.message}</div>`;
+            
+            if (type === 'explain') {
+                if (data.inference) {
+                    const pathsHtml = data.paths.map(p => {
+                        const formatted = p.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').replace(/--\[/g, '</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').replace(/\]/g, ']</em>');
+                        return `<div style="margin-bottom: 12px;"><strong>${formatted}</strong></div>`;
+                    }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
+
+                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${data.steps}</div></div>`;
+                } else {
+                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${data.message || 'No path found.'}</div>`;
+                }
+            } else if (type === 'lca') {
+                if (data.lca) {
+                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
+                        <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Lowest Common Ancestor</div>
+                        <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${data.lca}</div>
+                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${data.distance} hops</div>
+                    </div>`;
+                } else {
+                    resultsDiv.innerHTML = `<div style="color: var(--text-secondary); text-align: center;">${data.message || 'No LCA found.'}</div>`;
+                }
+            } else if (type === 'contradiction') {
+                if (data.contradiction) {
+                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;"><strong>CONTRADICTION DETECTED!</strong><br><span style="color:var(--text-secondary); font-size:11px;">${data.message}</span></div>`;
+                } else {
+                    resultsDiv.innerHTML = `<div style="background: rgba(34, 197, 94, 0.1); color: #22c55e; padding: 12px; border-radius: 8px; border: 1px solid rgba(34, 197, 94, 0.2); text-align: center; font-size: 13px;"><strong>Logically Safe</strong><br><span style="color:var(--text-secondary); font-size:11px;">No explicit disjoint contradictions found.</span></div>`;
+                }
+            } else if (type === 'similarity') {
+                const pct = (data.similarity * 100).toFixed(1);
+                resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
+                    <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Jaccard Similarity</div>
+                    <div style="font-size: 24px; margin-top: 8px; color: var(--text-primary); font-weight: 700;">${pct}%</div>
+                </div>`;
             }
         } catch (error) {
             resultsDiv.innerHTML = '<div style="color: #ef4444; padding: 8px;">Error computing proof.</div>';
-            console.error(error);
         }
     }
 
