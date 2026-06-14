@@ -20,7 +20,7 @@ npm install express cors neo4j-driver @xenova/transformers dotenv
 ```bash
 node server.js
 ```
-   *The server will automatically detect your machine's local network IP and print the access URL to the console.*
+   *The server will automatically detect your machine's local network IP and print the access URL to the console. The frontend is built using relative paths for all API calls, making it completely compatible out-of-the-box when running behind a reverse proxy (like NGINX) or deployed on a subpath.*
 
 ## Features
 
