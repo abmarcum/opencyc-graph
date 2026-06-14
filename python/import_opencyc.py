@@ -268,30 +268,19 @@ def ingest_ontology(args):
         with GraphDatabase.driver(args.neo4j_uri, auth=(args.neo4j_user, args.neo4j_password)) as driver:
             with driver.session() as session:
                 session.execute_write(setup_database)
-            
-            def insert_nodes(batch):
-                with driver.session() as s:
-                    s.execute_write(insert_nodes_batch, batch)
-                    
-            def insert_edges(rel_type, batch):
-                with driver.session() as s:
-                    s.execute_write(insert_edges_batch, rel_type, batch)
-
-            total_node_batches = (len(final_nodes) // args.batch_size) + 1
-            
-            print("   Writing Nodes using ThreadPoolExecutor...")
-            with ThreadPoolExecutor(max_workers=4) as executor:
-                futures = [executor.submit(insert_nodes, batch) for batch in chunker(final_nodes, args.batch_size)]
-                for i, future in enumerate(as_completed(futures), 1):
-                    future.result() # Catch any exceptions
+                
+                total_node_batches = (len(final_nodes) // args.batch_size) + 1
+                
+                print("   Writing Nodes...")
+                for i, batch in enumerate(chunker(final_nodes, args.batch_size), 1):
+                    session.execute_write(insert_nodes_batch, batch)
                     print(f"   -> Wrote Node Batch {i}/{total_node_batches}")
 
-            print("   Writing Relationships using ThreadPoolExecutor...")
-            with ThreadPoolExecutor(max_workers=4) as executor:
+                print("   Writing Relationships...")
                 for rel_type, edges in remapped_edges.items():
-                    futures = [executor.submit(insert_edges, rel_type, batch) for batch in chunker(edges, args.batch_size)]
-                    for future in as_completed(futures):
-                        future.result()
+                    total_edge_batches = (len(edges) // args.batch_size) + 1
+                    for i, batch in enumerate(chunker(edges, args.batch_size), 1):
+                        session.execute_write(insert_edges_batch, rel_type, batch)
                     print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
     else:
         print("--- Skipping Neo4j export ---")
