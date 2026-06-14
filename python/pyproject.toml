@@ -11,6 +11,8 @@ dependencies = [
     "rdflib",
     "google-cloud-aiplatform",
     "google-cloud-storage",
+    "sentence-transformers",
+    "torch",
 ]
 
 [tool.uv]
