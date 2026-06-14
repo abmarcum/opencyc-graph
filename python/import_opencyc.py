@@ -280,8 +280,48 @@ def ingest_ontology(args):
                 for rel_type, edges in remapped_edges.items():
                     total_edge_batches = (len(edges) // args.batch_size) + 1
                     for i, batch in enumerate(chunker(edges, args.batch_size), 1):
+                    for i, batch in enumerate(chunker(edges, args.batch_size), 1):
                         session.execute_write(insert_edges_batch, rel_type, batch)
                     print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
+
+                if args.embed:
+                    print("\n   --- Generating Vector Embeddings ---")
+                    try:
+                        from sentence_transformers import SentenceTransformer
+                        print("   Loading 'all-MiniLM-L6-v2' model...")
+                        model = SentenceTransformer('all-MiniLM-L6-v2')
+                    except ImportError:
+                        print("   ERROR: sentence-transformers not installed.")
+                        print("   Please run `uv pip install sentence-transformers torch`")
+                        return
+
+                    try:
+                        session.execute_write(lambda tx: tx.run("CREATE VECTOR INDEX node_embedding IF NOT EXISTS FOR (n:Concept) ON (n.embedding) OPTIONS {indexConfig: { `vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}"))
+                    except Exception as e:
+                        print(f"   Note: Could not create vector index (might already exist or Neo4j version doesn't support it): {e}")
+
+                    def embed_batch(tx, batch):
+                        texts = [b['text'] for b in batch]
+                        embeddings = model.encode(texts)
+                        query = """
+                        UNWIND $records AS record
+                        MATCH (n) WHERE n.id = record.id OR n.name = record.id
+                        SET n.embedding = record.embedding
+                        """
+                        records = [{'id': b['id'], 'embedding': emb.tolist()} for b, emb in zip(batch, embeddings)]
+                        tx.run(query, records=records)
+
+                    embed_data = []
+                    for node in final_nodes:
+                        text_to_embed = f"{node.get('name', '')} {node.get('comment', '')}".strip()
+                        if text_to_embed:
+                            embed_data.append({'id': node['id'], 'text': text_to_embed})
+
+                    total_emb_batches = (len(embed_data) // 500) + 1
+                    for i, batch in enumerate(chunker(embed_data, 500), 1):
+                        session.execute_write(embed_batch, batch)
+                        print(f"   -> Embedded batch {i}/{total_emb_batches}")
+                    print("   -> Finished generating embeddings.")
     else:
         print("--- Skipping Neo4j export ---")
 
@@ -299,6 +339,7 @@ if __name__ == "__main__":
     parser.add_argument('--neo4j', action='store_true', help="Export the parsed data to the configured Neo4j database")
     parser.add_argument('--rdf', action='store_true', help="Export the parsed data to a serialized RDF (Turtle) file")
     parser.add_argument('--all', action='store_true', help="Export to all available targets (Neo4j and RDF)")
+    parser.add_argument('--embed', action='store_true', help="Generate and export vector embeddings to Neo4j")
 
     # Configuration Arguments
     parser.add_argument('--input-file', default='../opencyc-src/opencyc-latest.owl.gz', help="Path to the input OpenCyc OWL file")

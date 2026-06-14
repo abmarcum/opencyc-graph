@@ -3,6 +3,16 @@ const router = express.Router();
 const neo4j = require('neo4j-driver');
 const { driver, debugLog } = require('../services/neo4j');
 
+let embedderPipeline = null;
+async function getEmbedder() {
+    if (!embedderPipeline) {
+        const { pipeline, env } = await import('@xenova/transformers');
+        env.allowLocalModels = false; // explicitly fetch from HF Hub
+        embedderPipeline = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+    }
+    return embedderPipeline;
+}
+
 router.post('/', async (req, res) => {
     const { action, params } = req.body;
     
@@ -15,23 +25,53 @@ router.post('/', async (req, res) => {
     try {
         switch (action) {
             case 'resolve': {
-                const { text } = params;
+                const { text, useVector = true, threshold = 0.4 } = params;
                 if (!text) return res.status(400).json({ error: "Resolution requires 'text' string parameter." });
 
-                const query = `
-                    MATCH (n)
-                    WHERE n.lowercase_name CONTAINS toLower($text) 
-                       OR toLower(n.id) CONTAINS toLower($text)
-                       OR toLower(n.label) CONTAINS toLower($text)
-                    RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels
-                    LIMIT 5
-                `;
-                const result = await session.run(query, { text });
-                const entities = result.records.map(r => ({
-                    entityId: r.get('entityId'),
-                    comment: r.get('comment') || "No explanatory notes available.",
-                    types: r.get('systemLabels')
-                }));
+                let entities = [];
+
+                if (useVector) {
+                    try {
+                        const embedder = await getEmbedder();
+                        const output = await embedder(text, { pooling: 'mean', normalize: true });
+                        const embedding = Array.from(output.data);
+
+                        const vectorQuery = `
+                            CALL db.index.vector.queryNodes('node_embedding', 5, $embedding)
+                            YIELD node AS n, score
+                            WHERE score >= $threshold
+                            RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, score
+                            ORDER BY score DESC
+                        `;
+                        const vResult = await session.run(vectorQuery, { embedding, threshold: parseFloat(threshold) });
+                        entities = vResult.records.map(r => ({
+                            entityId: r.get('entityId'),
+                            comment: r.get('comment') || "No explanatory notes available.",
+                            types: r.get('systemLabels'),
+                            score: r.get('score')
+                        }));
+                    } catch (e) {
+                        console.error('Vector search failed (falling back to text):', e.message);
+                    }
+                }
+
+                if (entities.length === 0) {
+                    const query = `
+                        MATCH (n)
+                        WHERE n.lowercase_name CONTAINS toLower($text) 
+                           OR toLower(n.id) CONTAINS toLower($text)
+                           OR toLower(n.label) CONTAINS toLower($text)
+                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels
+                        LIMIT 5
+                    `;
+                    const result = await session.run(query, { text });
+                    entities = result.records.map(r => ({
+                        entityId: r.get('entityId'),
+                        comment: r.get('comment') || "No explanatory notes available.",
+                        types: r.get('systemLabels'),
+                        score: 1.0
+                    }));
+                }
 
                 return res.json({ contextType: "entity_resolution", matches: entities });
             }
