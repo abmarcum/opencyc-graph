@@ -110,22 +110,24 @@ router.post('/advanced', async (req, res) => {
             params.target = target;
 
             query = `
-                MATCH path = shortestPath((s)${leftArrow}[r${relStr}]${rightArrow}(t))
+                MATCH path = allShortestPaths((s)${leftArrow}[r${relStr}]${rightArrow}(t))
                 WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
                   AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
-                RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels
+                RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels LIMIT 3
             `;
             const result = await session.run(query, params);
             if (result.records.length === 0) return res.json({ success: false, message: `No path found.` });
 
-            const record = result.records[0];
-            const nodes = record.get('logicNodes').map(n => n.properties.name || n.properties.id);
-            const rels = record.get('logicRels').map(r => r.type);
+            const proofs = result.records.map(record => {
+                const nodes = record.get('logicNodes').map(n => n.properties.name || n.properties.id);
+                const rels = record.get('logicRels').map(r => r.type);
 
-            let proof = nodes[0];
-            for (let i = 0; i < rels.length; i++) proof += ` --[${rels[i]}]--> ${nodes[i + 1]}`;
+                let proof = nodes[0];
+                for (let i = 0; i < rels.length; i++) proof += ` --[${rels[i]}]--> ${nodes[i + 1]}`;
+                return { proof, steps: nodes.length - 1 };
+            });
 
-            return res.json({ success: true, type: 'proof', steps: nodes.length - 1, proof, nodesFound: nodes });
+            return res.json({ success: true, type: 'proof', proofs });
         } else {
             query = `
                 MATCH (s)${leftArrow}[r${relStr}]${rightArrow}(m)

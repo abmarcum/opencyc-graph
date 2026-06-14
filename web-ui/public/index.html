@@ -271,12 +271,15 @@ SOFTWARE.
                 <div class="form-row">
                     <div class="form-group">
                         <label>Algorithm Mode</label>
-                        <select id="expert-mode">
+                        <select id="expert-mode" onchange="window.toggleExpertFields()">
                             <option value="discovery">Discovery (Find all paths)</option>
-                            <option value="proof">Proof (Shortest path to target)</option>
+                            <option value="proof">Proof (Multiple Shortest Paths)</option>
+                            <option value="lca">Lowest Common Ancestor</option>
+                            <option value="contradiction">Contradiction Check</option>
+                            <option value="similarity">Jaccard Similarity</option>
                         </select>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group expert-advanced-controls">
                         <label>Direction</label>
                         <select id="expert-direction">
                             <option value="outgoing">Outgoing (->)</option>
@@ -286,7 +289,7 @@ SOFTWARE.
                     </div>
                 </div>
 
-                <div class="form-row">
+                <div class="form-row expert-advanced-controls">
                     <div class="form-group" style="flex: 2;">
                         <label>Relationship Types (Pipe separated)</label>
                         <input type="text" id="expert-edges" placeholder="TYPE|SUBCLASSOF|DISJOINTWITH (leave blank for ALL)">
@@ -637,6 +640,16 @@ SOFTWARE.
         document.getElementById('expert-modal').classList.remove('open');
     }
 
+    window.toggleExpertFields = function() {
+        const mode = document.getElementById('expert-mode').value;
+        const advancedGroups = document.querySelectorAll('.expert-advanced-controls');
+        if (['lca', 'contradiction', 'similarity'].includes(mode)) {
+            advancedGroups.forEach(el => { el.style.opacity = '0.3'; el.style.pointerEvents = 'none'; });
+        } else {
+            advancedGroups.forEach(el => { el.style.opacity = '1'; el.style.pointerEvents = 'auto'; });
+        }
+    };
+
     async function executeExpertInference() {
         const outBox = document.getElementById('expert-results-container');
         outBox.innerHTML = '<span style="color: #fbbf24;">Executing Cypher query on Neo4j cluster...</span>';
@@ -650,12 +663,29 @@ SOFTWARE.
             mode: document.getElementById('expert-mode').value
         };
 
-        if (payload.mode === 'proof' && !payload.target) {
-            outBox.innerHTML = '<span style="color: #ef4444;">Error: Proof mode requires a Target Node.</span>';
+        if (['proof', 'lca', 'contradiction', 'similarity'].includes(payload.mode) && !payload.target) {
+            outBox.innerHTML = '<span style="color: #ef4444;">Error: This mode requires a Target Node.</span>';
             return;
         }
 
         try {
+            if (['lca', 'contradiction', 'similarity'].includes(payload.mode)) {
+                const response = await fetch(`api/inference/${payload.mode}?source=${encodeURIComponent(payload.source)}&target=${encodeURIComponent(payload.target)}`);
+                const data = await response.json();
+                let outputHtml = '';
+                if (payload.mode === 'lca') {
+                    if (data.lca) outputHtml = `<span style="color: #4ade80;">Lowest Common Ancestor Found!</span>\n<span style="color: #94a3b8;">LCA: ${data.lca}</span>\n<span style="color: #94a3b8;">Distance: ${data.distance} hops</span>`;
+                    else outputHtml = `<span style="color: #ef4444;">${data.message || 'No LCA found.'}</span>`;
+                } else if (payload.mode === 'contradiction') {
+                    if (data.contradiction) outputHtml = `<span style="color: #ef4444;">CONTRADICTION DETECTED!</span>\n<span style="color: #94a3b8;">${data.message}</span>`;
+                    else outputHtml = `<span style="color: #4ade80;">Logically Safe: No disjoint contradictions found.</span>`;
+                } else if (payload.mode === 'similarity') {
+                    outputHtml = `<span style="color: #4ade80;">Jaccard Similarity Score</span>\n<span style="color: #94a3b8;">${(data.similarity * 100).toFixed(1)}%</span>`;
+                }
+                outBox.innerHTML = outputHtml;
+                return;
+            }
+
             const response = await fetch('api/inference/advanced', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -670,9 +700,11 @@ SOFTWARE.
 
             let outputHtml = '';
             if (data.type === 'proof') {
-                outputHtml += `<span style="color: #4ade80;">Success: Optimal Path Found (${data.steps} degrees)</span>\n\n`;
-                const formattedPath = data.proof.replace(/--\[/g, '\n  └─[').replace(/\]-->/g, ']─→ ');
-                outputHtml += `<span style="color: #94a3b8;">${formattedPath}</span>`;
+                outputHtml += `<span style="color: #4ade80;">Success: Optimal Paths Found</span>\n\n`;
+                data.proofs.forEach((p, idx) => {
+                    const formattedPath = p.proof.replace(/--\\[/g, '\n  └─[').replace(/\\]-->/g, ']─→ ');
+                    outputHtml += `<span style="color: #94a3b8;">Path ${idx + 1} (${p.steps} degrees):\n${formattedPath}</span>\n\n`;
+                });
             } else {
                 outputHtml += `<span style="color: #4ade80;">Success: Traversal Complete</span>\n`;
                 outputHtml += `<span style="color: #94a3b8;">Nodes Found: ${data.count}</span>\n\n`;
