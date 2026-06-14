@@ -64,7 +64,7 @@ router.get('/explain', async (req, res) => {
         if (!sourceName || !targetName) return res.json({ inference: false, message: `Validation failed.` });
 
         const query = `
-            MATCH path = allShortestPaths((s)-[:TYPE|SUBCLASSOF*1..25]->(t))
+            MATCH path = allShortestPaths((s)-[*1..10]-(t))
             WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
               AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
             RETURN nodes(path) AS logicNodes, relationships(path) AS logicRels LIMIT 3
