@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { driver, checkNodeExists, debugLog } = require('../services/neo4j');
+const { getEmbedder } = require('../services/embedder');
 
 // 1. Upward Subsumption (Ancestors)
 router.get('/ancestors', async (req, res) => {
@@ -231,6 +232,46 @@ router.get('/similarity', async (req, res) => {
         res.json({ similarity: result.records[0].get('similarity') });
     } catch (e) { res.status(500).json({ error: e.message }); }
     finally { await session.close(); }
+});
+
+// 8. Find Semantically Similar (Vector k-NN)
+router.get('/similar-vector', async (req, res) => {
+    const { concept } = req.query;
+    if (!concept) return res.status(400).json({ error: 'Concept parameter required' });
+
+    const session = driver.session();
+    try {
+        // First get the node's natural language properties to embed
+        const nodeQuery = `MATCH (n) WHERE n.name = $concept OR n.id = $concept RETURN n`;
+        const nodeResult = await session.run(nodeQuery, { concept });
+        if (nodeResult.records.length === 0) return res.status(404).json({ error: 'Node not found.' });
+        
+        const node = nodeResult.records[0].get('n');
+        const textToEmbed = node.properties.comment || node.properties.name || node.properties.id;
+
+        const embedder = await getEmbedder();
+        const output = await embedder(textToEmbed, { pooling: 'mean', normalize: true });
+        const vector = Array.from(output.data);
+
+        // Find nearest 6 nodes (excluding the target node itself)
+        const vectorQuery = `
+            CALL db.index.vector.queryNodes('node_embedding', 6, $vector) YIELD node AS n, score
+            WHERE n.name <> $concept AND n.id <> $concept
+            RETURN n.name AS name, n.id AS id, score
+            LIMIT 5
+        `;
+        const vectorResult = await session.run(vectorQuery, { vector, concept });
+        const results = vectorResult.records.map(r => ({
+            name: r.get('name') || r.get('id'),
+            score: r.get('score')
+        }));
+
+        res.json({ results });
+    } catch (e) { 
+        res.status(500).json({ error: e.message }); 
+    } finally { 
+        await session.close(); 
+    }
 });
 
 module.exports = router;

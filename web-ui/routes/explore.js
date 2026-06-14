@@ -2,9 +2,10 @@ const express = require('express');
 const neo4j = require('neo4j-driver');
 const router = express.Router();
 const { driver, debugLog } = require('../services/neo4j');
+const { getEmbedder } = require('../services/embedder');
 
 router.post('/', async (req, res) => {
-    const { searchTerm, name, skip = 0, limit = 50 } = req.body;
+    const { searchTerm, name, useVector = false, skip = 0, limit = 50 } = req.body;
     const session = driver.session();
 
     let cypherQuery = '';
@@ -21,6 +22,23 @@ router.post('/', async (req, res) => {
             SKIP $skip LIMIT $limit
         `;
         queryParams.name = name;
+    } else if (searchTerm && useVector) {
+        try {
+            const embedder = await getEmbedder();
+            const output = await embedder(searchTerm, { pooling: 'mean', normalize: true });
+            const vector = Array.from(output.data);
+            
+            cypherQuery = `
+                CALL db.index.vector.queryNodes('node_embedding', $limit, $vector) YIELD node AS n, score
+                OPTIONAL MATCH (n)-[r]-(m)
+                RETURN n, r, m, score
+                SKIP $skip
+            `;
+            queryParams.vector = vector;
+        } catch (e) {
+            console.error("Vector Search Error:", e);
+            return res.status(500).json({ error: "Vector search failed" });
+        }
     } else if (searchTerm) {
         cypherQuery = `
             MATCH (n)

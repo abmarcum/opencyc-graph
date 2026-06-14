@@ -175,7 +175,11 @@ SOFTWARE.
 
         <div class="control-section">
             <input type="text" id="search-input" placeholder="Search concept (e.g., Canadian)..." onkeypress="handleKeyPress(event)">
-            <div class="btn-group">
+            <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); cursor: pointer;">
+                <input type="checkbox" id="search-semantic-toggle" style="width: auto;">
+                Use Semantic Search (Vector k-NN)
+            </label>
+            <div class="btn-group" style="margin-top: 12px;">
                 <button class="primary" onclick="searchConcept()">Search Graph</button>
                 <button class="secondary" onclick="loadInitialGraph()">Reset View</button>
             </div>
@@ -206,6 +210,7 @@ SOFTWARE.
                     <button class="secondary" onclick="runInference('ancestors')" style="font-size: 11px; padding: 6px;">Ancestors</button>
                     <button class="secondary" onclick="runInference('descendants')" style="font-size: 11px; padding: 6px;">Descendants</button>
                     <button class="secondary" onclick="runInference('inheritance')" style="font-size: 11px; padding: 6px;">Inherit Properties</button>
+                    <button class="secondary" onclick="runVectorSimilar()" style="font-size: 11px; padding: 6px; border-color: rgba(16, 185, 129, 0.4); color: #10b981; margin-top: 4px;">Find Semantically Similar (k-NN)</button>
                 </div>
                 
                 <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
@@ -530,12 +535,13 @@ SOFTWARE.
 
     async function searchConcept() {
         const term = document.getElementById('search-input').value;
+        const useVector = document.getElementById('search-semantic-toggle').checked;
         if (!term) return;
         showLoader(true);
         currentSearchTerm = term;
         currentSearchSkip = 0;
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, skip: 0, limit: SEARCH_LIMIT }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit: SEARCH_LIMIT }) });
             const data = await response.json();
             cy.remove(cy.elements());
             cy.add(data);
@@ -546,10 +552,11 @@ SOFTWARE.
 
     async function loadMoreNodes() {
         if (!currentSearchTerm) return;
+        const useVector = document.getElementById('search-semantic-toggle').checked;
         currentSearchSkip += SEARCH_LIMIT;
         showLoader(true);
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, skip: currentSearchSkip, limit: SEARCH_LIMIT }) });
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit: SEARCH_LIMIT }) });
             const data = await response.json();
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
@@ -613,6 +620,29 @@ SOFTWARE.
             }
         } catch (e) {
             resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running inference.</div>';
+        }
+    }
+
+    async function runVectorSimilar() {
+        if (!selectedConcept) return;
+        const resultsDiv = document.getElementById('inference-results');
+        resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing embeddings and vector search...</div>';
+        try {
+            const response = await fetch(`/api/inference/similar-vector?concept=${encodeURIComponent(selectedConcept)}`);
+            const data = await response.json();
+            
+            if (data.results && data.results.length > 0) {
+                resultsDiv.innerHTML = data.results.map(r => `
+                    <div style="padding: 8px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                        <a class="node-link" onclick="handleNodeClick('${r.name}')">${r.name}</a>
+                        <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(r.score * 100).toFixed(1)}% match</span>
+                    </div>
+                `).join('');
+            } else {
+                resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">${data.error || "No similar concepts found."}</div>';
+            }
+        } catch (e) {
+            resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running vector search.</div>';
         }
     }
 

@@ -1,17 +1,8 @@
 const express = require('express');
-const router = express.Router();
 const neo4j = require('neo4j-driver');
+const router = express.Router();
 const { driver, debugLog } = require('../services/neo4j');
-
-let embedderPipeline = null;
-async function getEmbedder() {
-    if (!embedderPipeline) {
-        const { pipeline, env } = await import('@xenova/transformers');
-        env.allowLocalModels = false; // explicitly fetch from HF Hub
-        embedderPipeline = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
-    }
-    return embedderPipeline;
-}
+const { getEmbedder } = require('../services/embedder');
 
 router.post('/', async (req, res) => {
     const { action, params } = req.body;
