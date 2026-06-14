@@ -8,7 +8,7 @@ It provides three distinct ways to interact with the knowledge graph: a visual g
 
 1. Install dependencies:
 ```bash
-npm install express cors neo4j-driver
+npm install express cors neo4j-driver @xenova/transformers dotenv
 ```
 2. Configure your Neo4j credentials. By default, the server looks for `neo4j` / `helloworld` at `bolt://localhost:7687`, but you can override these using environment variables:
 ```bash
@@ -25,23 +25,23 @@ node server.js
 ## Features
 
 ### 1. Visual Explorer (`public/index.html`)
-A Single Page Application (SPA) utilizing Cytoscape.js and Bootstrap 5. 
-*   **Search**: Look up concepts by exact ID, Name, or partial match.
-*   **Basic Inference**: Quickly find Ancestors (`TYPE`, `SUBCLASSOF`) or Descendants of a target concept.
-*   **Relationship Proofs**: Calculate and visualize the shortest logical path between two arbitrary concepts.
+A stunning glassmorphism dark-theme Single Page Application (SPA) utilizing Cytoscape.js and Vanilla CSS. 
+*   **Search**: Look up concepts by exact ID, Name, or partial match (with pagination).
+*   **Visual Graph**: Click nodes to explore relationships interactively.
 
-### 2. Expert Inference Engine (UI Modal)
-Accessible via the frontend UI, this tool allows for highly customized graph traversals:
-*   **Modes**: Discovery (find all related nodes) or Pathfinding (prove relation to a target).
-*   **Directionality**: Filter by Incoming, Outgoing, or Bidirectional edges.
-*   **Depth Control**: Specify exact hop limits (1-50).
-*   **Edge Filtering**: Constrain traversals to specific relationship types.
+### 2. Targeted Analysis & Inference Engine
+Accessible via the frontend UI sidebar, offering advanced semantic logic:
+*   **Contradiction Checking**: Recursively checks ancestor trees to detect disjointness/conflicts between concepts.
+*   **Property Inheritance**: Dynamically crawls a concept's hierarchy to find inherited traits.
+*   **Semantic Similarity**: Computes a Jaccard Score in pure Cypher to determine conceptual similarity.
+*   **Lowest Common Ancestor (LCA)**: Finds the most specific shared ancestor of two concepts.
+*   **Multiple Proofs**: Uses `allShortestPaths` to visualize multiple logical connections between concepts.
 
 ### 3. GraphRAG Agent API (`/api/agent/graphrag`)
 A case-insensitive, robust JSON API designed specifically for LLM tool-calling workflows. It supports three distinct actions:
 
 #### A. Entity Resolution (`resolve`)
-Finds the exact internal OpenCyc ID and definitions based on fuzzy text matching.
+Uses `@xenova/transformers` locally in Node to perform Vector Semantic Search against Neo4j, with text-fallback.
 ```bash
 curl -X POST http://localhost:3000/api/agent/graphrag \
   -H "Content-Type: application/json" \
@@ -52,7 +52,7 @@ curl -X POST http://localhost:3000/api/agent/graphrag \
 ```
 
 #### B. Knowledge Subgraph Extraction (`subgraph`)
-Extracts the local topology around a concept, returning a flattened list of semantic triplets (`Subject --[Predicate]--> Object`) suitable for LLM context windows.
+Extracts local topology around a concept, translating raw semantic triplets into Natural Language sentences. Supports `includeEdges` and `excludeEdges` for noise reduction.
 ```bash
 curl -X POST http://localhost:3000/api/agent/graphrag \
   -H "Content-Type: application/json" \
@@ -67,7 +67,7 @@ curl -X POST http://localhost:3000/api/agent/graphrag \
 ```
 
 #### C. Concept Bridging (`connect`)
-Discovers the shortest logical path connecting two disparate concepts, returning the exact node and edge chain.
+Discovers multiple logical paths connecting two disparate concepts using `allShortestPaths`, returning arrays of node and edge chains.
 ```bash
 curl -X POST http://localhost:3000/api/agent/graphrag \
   -H "Content-Type: application/json" \
@@ -79,9 +79,9 @@ curl -X POST http://localhost:3000/api/agent/graphrag \
   }'
 ```
 
-## Backend Architecture (`server.js`)
-*   **Express.js**: Handles routing and API endpoints.
-*   **Neo4j-Driver**: Manages the connection pool and executes Cypher queries.
-*   **Case-Insensitive Resolution**: All core endpoints utilize `toLower()` Cypher string matching to prevent capitalization mismatches between user input, LLM output, and the database schema.
-*   **Dynamic IP Binding**: Utilizes Node's native `os.networkInterfaces()` to serve the UI accurately across local networks.
+## Modular Backend Architecture
+*   **Express.js**: Backend refactored into `/routes` (`explore.js`, `inference.js`, `graphrag.js`) and `/services`.
+*   **Neo4j-Driver**: Manages connection pool natively via `services/neo4j.js`.
+*   **Case-Insensitive Optimized Resolution**: Search endpoints leverage a dedicated `lowercase_name` property and Neo4j Text Indexes for massive query speedups.
+*   **Local Machine Learning**: Executes HuggingFace transformers entirely locally within the Node process.
 ```

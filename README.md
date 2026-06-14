@@ -24,14 +24,15 @@ A robust Python script utilizing `rdflib` and the Neo4j driver to parse the raw 
 ### 2. The Graph Explorer & Inference Engine (Node.js & UI)
 A web-based interface for traversing and reasoning over the converted Neo4j database.
 * **Interactive Visualization:** A clean UI powered by Cytoscape.js featuring hover-based node isolation and a dynamic sidebar that converts OpenCyc `#$Concepts` in comments into clickable graph-expansion buttons.
-* **Basic Inference:** Quickly query upward subsumption (Ancestors) or downward subsumption (Descendants), and generate shortest-path logic proofs between two concepts.
-* **Expert Inference Engine:** An advanced modal allowing granular Cypher traversals. Supports Discovery and Pathfinding modes, adjustable maximum hop depth (1-50), directionality toggles, and specific edge-type filtering.
+* **Advanced Inference Engine:** Includes Lowest Common Ancestor (LCA) detection, Disjointness Contradiction Checking, dynamic Property Inheritance, pure-Cypher Jaccard Similarity scoring, and Multiple Shortest Path proofs.
+* **Modern Dark UI:** A stunning, premium glassmorphism dark theme designed for mobile and desktop using custom Vanilla CSS.
+* **Modular Backend:** A refactored Express.js backend splitting services into clean, maintainable routes (`/explore`, `/inference`, `/graphrag`).
 
 ### 3. GraphRAG Agent API (`/api/agent/graphrag`)
 A robust, case-insensitive REST API designed specifically for Large Language Model (LLM) agent workflows. It exposes the ontology to AI systems via three core strategies:
-* **`resolve`:** Fuzzily matches text strings from an LLM prompt to exact OpenCyc entity IDs and definitions.
-* **`subgraph`:** Extracts the localized topological network surrounding a concept, flattening it into a dense block of semantic triplets (`Subject --[Predicate]--> Object`) for LLM context windows.
-* **`connect`:** Automatically bridges knowledge gaps by finding the shortest ontological path between disparate entities discovered in a prompt.
+* **`resolve`:** Features local **Vector Semantic Search**! Embeds prompt strings using `all-MiniLM-L6-v2` locally via Node.js (`@xenova/transformers`) to query a Neo4j Vector Index. Falls back to exact string match if no semantic match is found.
+* **`subgraph`:** Extracts localized topology around a concept, translates semantic triplets into natural language sentences for better LLM comprehension, and supports dynamic Edge Filtering (`includeEdges`, `excludeEdges`).
+* **`connect`:** Automatically bridges knowledge gaps by returning an array of parallel logical explanations (via `allShortestPaths`) for why concepts are related.
 
 ---
 
