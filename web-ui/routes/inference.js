@@ -15,7 +15,7 @@ router.get('/ancestors', async (req, res) => {
         if (!exactName) return res.json({ target: concept, inferredAncestors: [], message: "Node not found." });
 
         const query = `
-            MATCH (c)-[:TYPE|SUBCLASSOF*1..25]->(ancestor)
+            MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..25]->(ancestor)
             WHERE c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
             RETURN DISTINCT coalesce(ancestor.name, ancestor.id) AS inferredName, ancestor.comment AS definition LIMIT 100
         `;
@@ -39,7 +39,7 @@ router.get('/descendants', async (req, res) => {
         if (!exactName) return res.json({ target: concept, inferredDescendants: [], message: "Node not found." });
 
         const query = `
-            MATCH (descendant)-[:TYPE|SUBCLASSOF*1..25]->(c)
+            MATCH (descendant)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..25]->(c)
             WHERE c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
             RETURN DISTINCT coalesce(descendant.name, descendant.id) AS inferredName, descendant.guid AS guid LIMIT 100
         `;
@@ -155,8 +155,8 @@ router.get('/lca', async (req, res) => {
         if (!sourceName || !targetName) return res.json({ message: 'Validation failed' });
 
         const query = `
-            MATCH pathA = (a)-[:TYPE|SUBCLASSOF*1..15]->(ancestor)
-            MATCH pathB = (b)-[:TYPE|SUBCLASSOF*1..15]->(ancestor)
+            MATCH pathA = (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..15]->(ancestor)
+            MATCH pathB = (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..15]->(ancestor)
             WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
               AND (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
               AND NOT toLower(coalesce(ancestor.name, '')) IN ['thing', 'entity', 'individual', 'collection', 'setormodelikeconcept']
@@ -177,8 +177,8 @@ router.get('/contradiction', async (req, res) => {
     const session = driver.session();
     try {
         const query = `
-            MATCH (a)-[:TYPE|SUBCLASSOF*0..10]->(a_anc)
-            MATCH (b)-[:TYPE|SUBCLASSOF*0..10]->(b_anc)
+            MATCH (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..10]->(a_anc)
+            MATCH (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..10]->(b_anc)
             MATCH (a_anc)-[:DISJOINTWITH]-(b_anc)
             WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
               AND (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
@@ -198,7 +198,7 @@ router.get('/inheritance', async (req, res) => {
     const session = driver.session();
     try {
         const query = `
-            MATCH (c)-[:TYPE|SUBCLASSOF*1..10]->(anc)-[r]->(val)
+            MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..10]->(anc)-[r]->(val)
             WHERE (c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept))
               AND type(r) <> 'TYPE' AND type(r) <> 'SUBCLASSOF' AND type(r) <> 'DISJOINTWITH'
             RETURN DISTINCT coalesce(anc.name, anc.id) AS source, type(r) AS property, coalesce(val.name, val.id) AS value LIMIT 20
@@ -220,9 +220,9 @@ router.get('/similarity', async (req, res) => {
     const session = driver.session();
     try {
         const query = `
-            MATCH (a)-[:TYPE|SUBCLASSOF*1..4]->(n) WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
+            MATCH (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..4]->(n) WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
             WITH collect(distinct id(n)) as a_anc
-            MATCH (b)-[:TYPE|SUBCLASSOF*1..4]->(m) WHERE (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
+            MATCH (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..4]->(m) WHERE (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
             WITH a_anc, collect(distinct id(m)) as b_anc
             WITH [x IN a_anc WHERE x IN b_anc] AS intersection, a_anc + [x IN b_anc WHERE NOT x IN a_anc] AS union
             RETURN size(intersection) * 1.0 / size(union) as similarity
