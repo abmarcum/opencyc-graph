@@ -32,31 +32,34 @@ from urllib.parse import quote
 from rdflib import Graph, URIRef, Literal, Namespace
 from rdflib.namespace import RDF, RDFS, OWL
 from neo4j import GraphDatabase
+from typing import Any, Dict, Iterator, List
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # Suppress rdflib's noisy datatype conversion errors
 logging.getLogger("rdflib.term").setLevel(logging.CRITICAL)
 
-def get_short_name(graph, node):
+def get_short_name(graph: Graph, node: Any) -> str:
     """Formats URIs cleanly."""
     try:
         return graph.namespace_manager.compute_qname(node)[2]
     except Exception:
         return str(node).split('#')[-1].split('/')[-1]
 
-def clean_key(key_string):
+def clean_key(key_string: str) -> str:
     """Ensures property and relationship names are valid in Neo4j."""
     return re.sub(r'[^A-Za-z0-9]', '_', key_string)
 
-def chunker(seq, size):
+def chunker(seq: List[Any], size: int) -> Iterator[List[Any]]:
     """Yields successive chunks for Neo4j batching."""
     for pos in range(0, len(seq), size):
         yield seq[pos:pos + size]
 
 # --- Neo4j Transaction Functions ---
 
-def setup_database(tx):
+def setup_database(tx: Any):
     """Ensures MERGE operations are fast."""
     tx.run("CREATE CONSTRAINT cyc_concept_name IF NOT EXISTS FOR (c:CycConcept) REQUIRE c.name IS UNIQUE")
+    tx.run("CREATE INDEX cyc_lowercase_name IF NOT EXISTS FOR (c:CycConcept) ON (c.lowercase_name)")
 
 def insert_nodes_batch(tx, batch):
     query = """
@@ -225,6 +228,7 @@ def ingest_ontology(args):
     for guid, data in nodes_dict.items():
         final_name = data.pop('_primary_label', guid)
         data['guid'] = guid 
+        data['lowercase_name'] = final_name.lower()
         
         final_nodes.append({
             "name": final_name,
@@ -278,6 +282,47 @@ def ingest_ontology(args):
                     for i, batch in enumerate(chunker(edges, args.batch_size), 1):
                         session.execute_write(insert_edges_batch, rel_type, batch)
                     print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
+
+                if args.embed:
+                    print("\n   --- Generating Vector Embeddings ---")
+                    try:
+                        from sentence_transformers import SentenceTransformer
+                        print("   Loading 'all-MiniLM-L6-v2' model...")
+                        model = SentenceTransformer('all-MiniLM-L6-v2')
+                    except ImportError:
+                        print("   ERROR: sentence-transformers not installed.")
+                        print("   Please run `uv pip install sentence-transformers torch`")
+                        return
+
+                    try:
+                        session.execute_write(lambda tx: tx.run("CREATE VECTOR INDEX node_embedding IF NOT EXISTS FOR (n:CycConcept) ON (n.embedding) OPTIONS {indexConfig: { `vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}"))
+                    except Exception as e:
+                        print(f"   Note: Could not create vector index (might already exist or Neo4j version doesn't support it): {e}")
+
+                    def embed_batch(tx, batch):
+                        texts = [b['text'] for b in batch]
+                        embeddings = model.encode(texts)
+                        query = """
+                        UNWIND $records AS record
+                        MATCH (n:CycConcept {name: record.name})
+                        SET n.embedding = record.embedding
+                        """
+                        records = [{'name': b['name'], 'embedding': emb.tolist()} for b, emb in zip(batch, embeddings)]
+                        tx.run(query, records=records)
+
+                    embed_data = []
+                    for node in final_nodes:
+                        name = node.get('name', '')
+                        comment = node.get('properties', {}).get('comment', '')
+                        text_to_embed = f"{name} {comment}".strip()
+                        if text_to_embed:
+                            embed_data.append({'name': name, 'text': text_to_embed})
+
+                    total_emb_batches = (len(embed_data) // 500) + 1
+                    for i, batch in enumerate(chunker(embed_data, 500), 1):
+                        session.execute_write(embed_batch, batch)
+                        print(f"   -> Embedded batch {i}/{total_emb_batches}")
+                    print("   -> Finished generating embeddings.")
     else:
         print("--- Skipping Neo4j export ---")
 
@@ -295,6 +340,7 @@ if __name__ == "__main__":
     parser.add_argument('--neo4j', action='store_true', help="Export the parsed data to the configured Neo4j database")
     parser.add_argument('--rdf', action='store_true', help="Export the parsed data to a serialized RDF (Turtle) file")
     parser.add_argument('--all', action='store_true', help="Export to all available targets (Neo4j and RDF)")
+    parser.add_argument('--embed', action='store_true', help="Generate and export vector embeddings to Neo4j")
 
     # Configuration Arguments
     parser.add_argument('--input-file', default='../opencyc-src/opencyc-latest.owl.gz', help="Path to the input OpenCyc OWL file")

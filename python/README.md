@@ -54,6 +54,7 @@ You can control exactly where the parsed data is routed using the following flag
 * `--neo4j` : Export the parsed data to the configured Neo4j database.
 * `--rdf`   : Export the parsed data to a serialized RDF (Turtle) file.
 * `--all`   : Export to both Neo4j and RDF.
+* `--embed` : Generates and stores 384-dimensional vector embeddings for concepts locally using `sentence-transformers` and creates a Neo4j Vector Index.
 
 ```bash
 # Export to RDF only
