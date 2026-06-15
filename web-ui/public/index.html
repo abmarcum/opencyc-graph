@@ -993,8 +993,13 @@ SOFTWARE.
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, params })
             });
-            const data = await response.json();
-            outBox.innerHTML = JSON.stringify(data, null, 2);
+            const text = await response.text();
+            try {
+                const data = JSON.parse(text);
+                outBox.innerHTML = JSON.stringify(data, null, 2);
+            } catch (err) {
+                outBox.innerHTML = '<span style="color: #ef4444;">Server returned invalid JSON (HTTP ' + response.status + '). Raw response:<br><br>' + text.replace(/</g, '&lt;') + '</span>';
+            }
         } catch (e) {
             outBox.innerHTML = '<span style="color: #ef4444;">Error calling GraphRAG API: ' + e.message + '</span>';
         }

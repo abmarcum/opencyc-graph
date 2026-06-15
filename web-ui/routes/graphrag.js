@@ -31,7 +31,7 @@ router.post('/', async (req, res) => {
                             CALL db.index.vector.queryNodes('node_embedding', 5, $embedding)
                             YIELD node AS n, score
                             WHERE score >= $threshold
-                            RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, score, COUNT { (n)--() } as centrality
+                            RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, score, apoc.node.degree(n) as centrality
                             ORDER BY score DESC
                         `;
                         const vResult = await session.run(vectorQuery, { embedding, threshold: parseFloat(threshold) });
@@ -51,7 +51,7 @@ router.post('/', async (req, res) => {
                     const query = `
                         MATCH (n)
                         WHERE n.id = $text OR n.name = $text OR n.lowercase_name = toLower($text)
-                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, COUNT { (n)--() } as centrality LIMIT 1
+                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, apoc.node.degree(n) as centrality LIMIT 1
                     `;
                     const result = await session.run(query, { text });
                     entities = result.records.map(r => ({
@@ -135,7 +135,7 @@ router.post('/', async (req, res) => {
                     MATCH path = allShortestPaths((s)-[*1..10]-(t))
                     WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
                       AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
-                      AND NONE(n in nodes(path)[1..-1] WHERE COUNT { (n)--() } > 1000)
+                      AND NONE(n in nodes(path)[1..-1] WHERE apoc.node.degree(n) > 1000)
                     RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
                            [r IN relationships(path) | r.type] AS relChain LIMIT 3
                 `;
@@ -178,7 +178,7 @@ router.post('/', async (req, res) => {
                         CALL db.index.vector.queryNodes('node_embedding', 2, $embedding)
                         YIELD node AS n, score
                         WHERE score >= 0.3
-                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, score, COUNT { (n)--() } as centrality
+                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, score, apoc.node.degree(n) as centrality
                         ORDER BY score DESC
                     `;
                     const vResult = await session.run(vectorQuery, { embedding });
