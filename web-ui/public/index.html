@@ -695,11 +695,7 @@ SOFTWARE.
 
     window.triggerNodeSearch = function(e, nodeName) {
         e.preventDefault(); e.stopPropagation();
-        document.getElementById('search-input').value = nodeName;
-        expandNode(nodeName).then(() => {
-            const targetNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
-            if (targetNode.length > 0) { cy.elements().unselect(); targetNode.select(); }
-        });
+        window.handleNodeClick(nodeName);
     };
 
     window.handleNodeClick = async function(nodeName) {
