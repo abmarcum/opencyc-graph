@@ -31,7 +31,7 @@ router.post('/', async (req, res) => {
                             CALL db.index.vector.queryNodes('node_embedding', 5, $embedding)
                             YIELD node AS n, score
                             WHERE score >= $threshold
-                            RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, score
+                            RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, score, size((n)--()) as centrality
                             ORDER BY score DESC
                         `;
                         const vResult = await session.run(vectorQuery, { embedding, threshold: parseFloat(threshold) });
@@ -39,7 +39,8 @@ router.post('/', async (req, res) => {
                             entityId: r.get('entityId'),
                             comment: r.get('comment') || "No explanatory notes available.",
                             types: r.get('systemLabels'),
-                            score: r.get('score')
+                            score: r.get('score'),
+                            centrality: r.get('centrality').toNumber()
                         }));
                     } catch (e) {
                         console.error('Vector search failed (falling back to text):', e.message);
@@ -49,18 +50,16 @@ router.post('/', async (req, res) => {
                 if (entities.length === 0) {
                     const query = `
                         MATCH (n)
-                        WHERE n.lowercase_name CONTAINS toLower($text) 
-                           OR toLower(n.id) CONTAINS toLower($text)
-                           OR toLower(n.label) CONTAINS toLower($text)
-                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels
-                        LIMIT 5
+                        WHERE n.id = $text OR n.name = $text OR n.lowercase_name = toLower($text)
+                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, labels(n) AS systemLabels, size((n)--()) as centrality LIMIT 1
                     `;
                     const result = await session.run(query, { text });
                     entities = result.records.map(r => ({
                         entityId: r.get('entityId'),
                         comment: r.get('comment') || "No explanatory notes available.",
                         types: r.get('systemLabels'),
-                        score: 1.0
+                        score: 1.0,
+                        centrality: r.get('centrality').toNumber()
                     }));
                 }
 
@@ -133,9 +132,10 @@ router.post('/', async (req, res) => {
                 const target = entities[1];
 
                 const query = `
-                    MATCH path = allShortestPaths((s)-[*1..15]-(t))
+                    MATCH path = allShortestPaths((s)-[*1..10]-(t))
                     WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
                       AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
+                      AND NONE(n in nodes(path)[1..-1] WHERE size((n)--()) > 1000)
                     RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
                            [r IN relationships(path) | r.type] AS relChain LIMIT 3
                 `;
@@ -162,6 +162,64 @@ router.post('/', async (req, res) => {
                     pathStrings: paths,
                     depth: result.records[0].get('relChain').length
                 });
+            }
+
+            case 'qa_context': {
+                const { question } = params;
+                if (!question) return res.status(400).json({ error: "qa_context requires a 'question' parameter." });
+
+                let entities = [];
+                try {
+                    const embedder = await getEmbedder();
+                    const output = await embedder(question, { pooling: 'mean', normalize: true });
+                    const embedding = Array.from(output.data);
+
+                    const vectorQuery = `
+                        CALL db.index.vector.queryNodes('node_embedding', 2, $embedding)
+                        YIELD node AS n, score
+                        WHERE score >= 0.3
+                        RETURN coalesce(n.name, n.id) AS entityId, n.comment AS comment, score, size((n)--()) as centrality
+                        ORDER BY score DESC
+                    `;
+                    const vResult = await session.run(vectorQuery, { embedding });
+                    
+                    if (vResult.records.length === 0) {
+                        return res.json({ contextBlock: "No relevant ontological concepts found to answer this question." });
+                    }
+
+                    let synthesizedContext = "### OPEN_CYC KNOWLEDGE BASE CONTEXT ###\n\n";
+
+                    for (const record of vResult.records) {
+                        const entityId = record.get('entityId');
+                        const comment = record.get('comment') || "Axiomatic concept.";
+                        const centrality = record.get('centrality').toNumber();
+                        
+                        synthesizedContext += `Concept: ${entityId}\nDefinition: ${comment}\nGraph Centrality: ${centrality} connections (Macro-Insight)\n`;
+
+                        // Fetch immediate relations for context
+                        const relQuery = `
+                            MATCH (n)-[r]->(m)
+                            WHERE n.id = $entityId OR n.name = $entityId
+                            RETURN type(r) AS relType, coalesce(m.name, m.id) AS relatedEntity LIMIT 15
+                        `;
+                        const relRes = await session.run(relQuery, { entityId });
+                        if (relRes.records.length > 0) {
+                            synthesizedContext += "Key Relationships:\n";
+                            relRes.records.forEach(r => {
+                                synthesizedContext += `- ${entityId} --[${r.get('relType')}]--> ${r.get('relatedEntity')}\n`;
+                            });
+                        }
+                        synthesizedContext += "\n";
+                    }
+
+                    return res.json({
+                        contextType: "qa_synthesized",
+                        contextBlock: synthesizedContext.trim()
+                    });
+
+                } catch (e) {
+                    return res.status(500).json({ error: "QA Context generation failed", details: e.message });
+                }
             }
 
             default:

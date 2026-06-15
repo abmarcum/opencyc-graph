@@ -335,6 +335,7 @@ SOFTWARE.
                     <div class="form-group" style="flex: 1;">
                         <label>Agent Action</label>
                         <select id="graphrag-action" onchange="window.toggleGraphragFields()">
+                            <option value="qa_context">Semantic QA Generation (qa_context)</option>
                             <option value="resolve">Entity Resolution (resolve)</option>
                             <option value="subgraph">Context Expansion (subgraph)</option>
                             <option value="connect">Logical Bridging (connect)</option>
@@ -929,7 +930,11 @@ SOFTWARE.
     window.toggleGraphragFields = function() {
         const action = document.getElementById('graphrag-action').value;
         const container = document.getElementById('graphrag-params-container');
-        if (action === 'resolve') {
+        if (action === 'qa_context') {
+            container.innerHTML = `
+                <div class="form-group"><label>Question</label><input type="text" id="gr-question" value="How are dogs related to mammals?" placeholder="Ask the graph..."></div>
+            `;
+        } else if (action === 'resolve') {
             container.innerHTML = `
                 <div class="form-group"><label>Text Prompt</label><input type="text" id="gr-text" value="Canadian" placeholder="Text to match..."></div>
                 <div class="form-row" style="margin-top:8px;">
@@ -965,7 +970,9 @@ SOFTWARE.
         outBox.innerHTML = 'Transmitting POST /api/agent/graphrag...';
 
         let params = {};
-        if (action === 'resolve') {
+        if (action === 'qa_context') {
+            params.question = document.getElementById('gr-question').value;
+        } else if (action === 'resolve') {
             params.text = document.getElementById('gr-text').value;
             params.useVector = document.getElementById('gr-vector').value === 'true';
             params.threshold = parseFloat(document.getElementById('gr-threshold').value);
