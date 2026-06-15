@@ -188,9 +188,12 @@ SOFTWARE.
 
         <div class="control-section">
             <span class="control-label">Layout Engine</span>
-            <div class="toggle-group">
+            <div class="toggle-group" style="margin-bottom: 8px;">
                 <div id="layout-graph-btn" class="toggle-btn active" onclick="changeLayoutMode('graph')">Force Directed</div>
                 <div id="layout-tree-btn" class="toggle-btn" onclick="changeLayoutMode('tree')">Hierarchical</div>
+            </div>
+            <div class="toggle-group">
+                <div id="layout-heatmap-btn" class="toggle-btn" onclick="toggleHeatmap()">Toggle Heatmap (Degree Centrality)</div>
             </div>
         </div>
 
@@ -414,7 +417,10 @@ SOFTWARE.
                 { selector: 'edge:selected', style: { 'line-color': '#f43f5e', 'target-arrow-color': '#f43f5e', 'width': 2, 'color': '#be123c', 'z-index': 99, 'opacity': 1, 'text-opacity': 1 } },
                 { selector: 'node.muted', style: { 'opacity': 0.15 } },
                 { selector: 'edge.muted', style: { 'opacity': 0.1 } },
-                { selector: '.hidden-element', style: { 'display': 'none' } }
+                { selector: '.hidden-element', style: { 'display': 'none' } },
+                { selector: 'node.path-highlight', style: { 'border-width': '4px', 'border-color': '#10b981', 'underlay-color': '#10b981', 'underlay-padding': 5, 'underlay-opacity': 0.5, 'opacity': 1 } },
+                { selector: 'edge.path-highlight', style: { 'line-color': '#10b981', 'target-arrow-color': '#10b981', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
+                { selector: 'node.heatmap-mode', style: { 'background-color': 'mapData(weight, 1, 30, #3b82f6, #ef4444)' } }
             ],
             layout: getLayoutConfig()
         });
@@ -502,8 +508,13 @@ SOFTWARE.
 
                 contentContainer.innerHTML = `
                     <div class="detail-card">
-                        <span class="badge">Concept Node</span>
-                        <div class="concept-title">${name}</div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <span class="badge">Concept Node</span>
+                                <div class="concept-title">${name}</div>
+                            </div>
+                            <button onclick="hideNode('${target.id()}')" style="background:var(--bg-secondary); border:1px solid rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; font-size:10px; color:#ef4444; cursor:pointer;" title="Hide from Graph">Hide 👁️‍🗨️</button>
+                        </div>
                     </div>
                     <div class="detail-card" style="padding: 10px 20px;">
                         <table class="props-table">${rowsHtml}</table>
@@ -783,6 +794,7 @@ SOFTWARE.
                     }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
 
                     resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${data.steps}</div></div>`;
+                    highlightPathInGraph(data.pathNodes);
                 } else {
                     resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${data.message || 'No path found.'}</div>`;
                 }
@@ -793,6 +805,7 @@ SOFTWARE.
                         <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${data.lca}</div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${data.distance} hops</div>
                     </div>`;
+                    highlightPathInGraph(data.pathNodes);
                 } else {
                     resultsDiv.innerHTML = `<div style="color: var(--text-secondary); text-align: center;">${data.message || 'No LCA found.'}</div>`;
                 }
@@ -980,7 +993,82 @@ SOFTWARE.
         }
     };
 
-    window.onload = loadInitialGraph;
+    window.onload = () => {
+        loadInitialGraph();
+        cy.resize();
+    };
+
+    let heatmapEnabled = false;
+    window.toggleHeatmap = function() {
+        heatmapEnabled = !heatmapEnabled;
+        const btn = document.getElementById('layout-heatmap-btn');
+        if (heatmapEnabled) {
+            btn.classList.add('active');
+            cy.nodes().addClass('heatmap-mode');
+        } else {
+            btn.classList.remove('active');
+            cy.nodes().removeClass('heatmap-mode');
+        }
+    };
+
+    window.hideNode = function(id) {
+        cy.getElementById(id).remove();
+        const contentContainer = document.getElementById('inspector-content');
+        contentContainer.innerHTML = `<div class="empty-state">Select any node or relationship edge to view its data.</div>`;
+        document.getElementById('inference-controls').style.display = 'none';
+        document.getElementById('inference-empty').style.display = 'block';
+        document.getElementById('inference-results').innerHTML = '';
+        activeConcept = null;
+        cy.elements().removeClass('hidden-element');
+    };
+
+    async function highlightPathInGraph(pathNodes) {
+        if (!pathNodes || pathNodes.length === 0) return;
+        
+        // Fetch any missing nodes first
+        const fetchPromises = pathNodes.map(async nodeName => {
+            const existingNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+            if (existingNode.length === 0) {
+                try {
+                    const res = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nodeName, skip: 0, limit: 1 }) });
+                    cy.add(await res.json());
+                } catch(e) {}
+            }
+        });
+        
+        await Promise.all(fetchPromises);
+        
+        cy.elements().removeClass('path-highlight');
+        cy.elements().addClass('hidden-element'); // Hide everything else
+        
+        // Highlight nodes and connecting edges
+        pathNodes.forEach(nodeName => {
+            const node = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+            if (node.length > 0) {
+                node.removeClass('hidden-element');
+                node.addClass('path-highlight');
+                
+                node.connectedEdges().forEach(edge => {
+                    const src = edge.source().id();
+                    const tgt = edge.target().id();
+                    if (pathNodes.includes(src) && pathNodes.includes(tgt)) {
+                        edge.removeClass('hidden-element');
+                        edge.addClass('path-highlight');
+                    }
+                });
+            }
+        });
+        
+        cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        cy.layout(getLayoutConfig()).run();
+        applyNodeImages();
+        
+        // Wait for layout to center
+        setTimeout(() => {
+            const visible = cy.elements().not('.hidden-element');
+            cy.animate({ fit: { eles: visible, padding: 50 } }, { duration: 500 });
+        }, 100);
+    }
 </script>
 </body>
 </html>

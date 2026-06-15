@@ -72,16 +72,18 @@ router.get('/explain', async (req, res) => {
         const result = await session.run(query, { source, target });
         if (result.records.length === 0) return res.json({ inference: false, message: `No path found.` });
 
+        let allPathNodes = [];
         const paths = result.records.map(record => {
             const nodes = record.get('logicNodes').map(n => n.properties.name || n.properties.id);
             const relTypes = record.get('logicRels').map(r => r.properties.label || r.type);
-
+            allPathNodes.push(...nodes);
             let proof = nodes[0];
             for (let i = 0; i < relTypes.length; i++) proof += ` --[${relTypes[i]}]--> ${nodes[i + 1]}`;
             return proof;
         });
 
-        res.json({ inference: true, source, target, paths, steps: result.records[0].get('logicNodes').length - 1 });
+        const pathNodes = [...new Set(allPathNodes)];
+        res.json({ inference: true, source, target, paths, pathNodes, steps: result.records[0].get('logicNodes').length - 1 });
     } catch (error) {
         res.status(500).json({ error: 'Failed to compute logical proof' });
     } finally { await session.close(); }
@@ -160,12 +162,17 @@ router.get('/lca', async (req, res) => {
             WHERE (a.id = $source OR a.name = $source OR a.lowercase_name = toLower($source))
               AND (b.id = $target OR b.name = $target OR b.lowercase_name = toLower($target))
               AND NOT toLower(coalesce(ancestor.name, '')) IN ['thing', 'entity', 'individual', 'collection', 'setormodelikeconcept']
-            RETURN coalesce(ancestor.name, ancestor.id) AS lcaName, length(pathA) + length(pathB) AS totalDist
+            RETURN coalesce(ancestor.name, ancestor.id) AS lcaName, length(pathA) + length(pathB) AS totalDist, nodes(pathA) as pathANodes, nodes(pathB) as pathBNodes
             ORDER BY totalDist ASC LIMIT 1
         `;
         const result = await session.run(query, { source, target });
         if (result.records.length === 0) return res.json({ message: 'No meaningful common ancestor found.' });
-        res.json({ lca: result.records[0].get('lcaName'), distance: result.records[0].get('totalDist').toNumber() });
+        
+        const pathANodes = result.records[0].get('pathANodes').map(n => n.properties.name || n.properties.id);
+        const pathBNodes = result.records[0].get('pathBNodes').map(n => n.properties.name || n.properties.id);
+        const pathNodes = [...new Set([...pathANodes, ...pathBNodes])];
+
+        res.json({ lca: result.records[0].get('lcaName'), distance: result.records[0].get('totalDist').toNumber(), pathNodes });
     } catch (e) { res.status(500).json({ error: e.message }); }
     finally { await session.close(); }
 });
