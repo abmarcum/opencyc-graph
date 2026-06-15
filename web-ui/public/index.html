@@ -101,7 +101,11 @@ SOFTWARE.
         .empty-state { color: var(--text-secondary); font-size: 13px; text-align: center; margin-top: 20px; margin-bottom: 20px; line-height: 1.6; }
 
         .main-content { flex: 1; position: relative; height: 100%; min-width: 0; }
-        #cy { width: 100%; height: 100%; }
+        #cy { 
+            width: 100%; height: 100%; 
+            background-image: radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px); 
+            background-size: 24px 24px;
+        }
         .loader { position: absolute; top: 24px; right: 24px; background: rgba(15, 23, 42, 0.8); color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); display: none; z-index: 20; }
         
         #inference-results::-webkit-scrollbar { width: 6px; }
@@ -188,9 +192,12 @@ SOFTWARE.
 
         <div class="control-section">
             <span class="control-label">Layout Engine</span>
-            <div class="toggle-group">
+            <div class="toggle-group" style="margin-bottom: 8px;">
                 <div id="layout-graph-btn" class="toggle-btn active" onclick="changeLayoutMode('graph')">Force Directed</div>
                 <div id="layout-tree-btn" class="toggle-btn" onclick="changeLayoutMode('tree')">Hierarchical</div>
+            </div>
+            <div class="toggle-group">
+                <div id="layout-heatmap-btn" class="toggle-btn" onclick="toggleHeatmap()">Toggle Heatmap (Degree Centrality)</div>
             </div>
         </div>
 
@@ -228,8 +235,8 @@ SOFTWARE.
 
                 <!-- EXPERT ENGINE TRIGGER -->
                 <div style="text-align: center; margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-                    <a class="wiki-link" onclick="openExpertPanel()" style="font-size: 11px;">⚙️ Open Expert Inference Engine ↗</a>
-                    <a class="wiki-link" onclick="openGraphragPanel()" style="font-size: 11px; color: #10b981;">🤖 Open GraphRAG API Sandbox ↗</a>
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openExpertPanel()" style="font-size: 11px;">⚙️ Open Expert Inference Engine ↗</a>
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openGraphragPanel()" style="font-size: 11px; color: #10b981;">🤖 Open GraphRAG API Sandbox ↗</a>
                 </div>
             </div>
 
@@ -332,9 +339,13 @@ SOFTWARE.
                     <div class="form-group" style="flex: 1;">
                         <label>Agent Action</label>
                         <select id="graphrag-action" onchange="window.toggleGraphragFields()">
+                            <option value="qa_context">Semantic QA Generation (qa_context)</option>
                             <option value="resolve">Entity Resolution (resolve)</option>
                             <option value="subgraph">Context Expansion (subgraph)</option>
                             <option value="connect">Logical Bridging (connect)</option>
+                            <option value="hybrid_search">Hybrid Neuro-Symbolic Search (hybrid_search)</option>
+                            <option value="implicit_edges">Implicit Edge Materialization (implicit_edges)</option>
+                            <option value="non_monotonic">Non-Monotonic Inheritance (non_monotonic)</option>
                         </select>
                     </div>
                 </div>
@@ -389,32 +400,40 @@ SOFTWARE.
                     selector: 'node',
                     style: {
                         'shape': 'ellipse', 'background-color': 'var(--node-bg)',
-                        'width': 'mapData(weight, 1, 30, 20, 50)', 'height': 'mapData(weight, 1, 30, 20, 50)',
-                        'label': 'data(label)', 'font-family': 'Inter', 'font-size': '10px', 'font-weight': '600',
-                        'color': '#f8fafc', 'text-valign': 'bottom', 'text-margin-y': '6px',
-                        'text-wrap': 'ellipsis', 'text-max-width': '120px',
-                        'text-outline-width': 2.5, 'text-outline-color': '#0f172a',
-                        'border-width': '2px', 'border-color': '#1e293b',
-                        'transition-property': 'background-color, opacity, border-color', 'transition-duration': '0.2s'
+                        'width': 'mapData(weight, 1, 30, 25, 60)', 'height': 'mapData(weight, 1, 30, 25, 60)',
+                        'label': 'data(label)', 'font-family': 'Inter', 'font-size': '11px', 'font-weight': '600',
+                        'color': '#f8fafc', 'text-valign': 'bottom', 'text-margin-y': '8px',
+                        'text-wrap': 'ellipsis', 'text-max-width': '140px',
+                        'text-background-opacity': 1, 'text-background-color': 'rgba(15, 23, 42, 0.7)',
+                        'text-background-padding': '4px', 'text-background-shape': 'roundrectangle',
+                        'border-width': '2px', 'border-color': 'rgba(255,255,255,0.1)',
+                        'shadow-blur': 15, 'shadow-color': '#000', 'shadow-opacity': 0.5, 'shadow-offset-y': 4,
+                        'transition-property': 'background-color, opacity, border-color, width, height', 'transition-duration': '0.2s'
                     }
                 },
                 {
                     selector: 'edge',
                     style: {
-                        'width': 1.5, 'line-color': 'var(--edge-color)', 'curve-style': 'bezier',
+                        'width': 1.5, 'line-color': 'var(--edge-color)', 'curve-style': 'unbundled-bezier',
+                        'control-point-distances': 20, 'control-point-weights': 0.5,
                         'target-arrow-shape': 'triangle', 'target-arrow-color': 'var(--edge-color)',
                         'label': 'data(label)', 'font-family': 'Inter', 'font-size': '9px', 'color': '#94a3b8',
                         'text-background-opacity': 1, 'text-background-color': '#1e293b', 'text-background-padding': '3px',
                         'text-background-shape': 'roundrectangle', 'edge-text-rotation': 'autorotate',
-                        'transition-property': 'opacity, line-color, target-arrow-color', 'transition-duration': '0.2s',
-                        'opacity': 0.4, 'text-opacity': 0.6
+                        'transition-property': 'opacity, line-color, target-arrow-color, width', 'transition-duration': '0.2s',
+                        'opacity': 0.5, 'text-opacity': 0.7
                     }
                 },
-                { selector: 'node:selected', style: { 'background-color': '#f43f5e', 'border-color': '#fff', 'border-width': '3px', 'color': '#be123c', 'opacity': 1 } },
-                { selector: 'edge:selected', style: { 'line-color': '#f43f5e', 'target-arrow-color': '#f43f5e', 'width': 2, 'color': '#be123c', 'z-index': 99, 'opacity': 1, 'text-opacity': 1 } },
-                { selector: 'node.muted', style: { 'opacity': 0.15 } },
-                { selector: 'edge.muted', style: { 'opacity': 0.1 } },
-                { selector: '.hidden-element', style: { 'display': 'none' } }
+                { selector: 'node:selected', style: { 'border-color': '#38bdf8', 'border-width': '4px', 'shadow-color': '#38bdf8', 'shadow-blur': 25, 'shadow-opacity': 0.8, 'opacity': 1 } },
+                { selector: 'edge:selected', style: { 'line-color': '#38bdf8', 'target-arrow-color': '#38bdf8', 'width': 2.5, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
+                { selector: 'node.muted', style: { 'opacity': 0.15, 'shadow-opacity': 0 } },
+                { selector: 'edge.muted', style: { 'opacity': 0.05, 'text-opacity': 0 } },
+                { selector: 'edge.hover-highlight', style: { 'line-color': '#818cf8', 'target-arrow-color': '#818cf8', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 100 } },
+                { selector: '.hidden-element', style: { 'display': 'none' } },
+                { selector: 'node.path-highlight', style: { 'border-width': '4px', 'border-color': '#10b981', 'shadow-color': '#10b981', 'shadow-blur': 25, 'shadow-opacity': 0.8, 'opacity': 1 } },
+                { selector: 'edge.path-highlight', style: { 'line-color': '#10b981', 'target-arrow-color': '#10b981', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
+                { selector: 'node[bg]', style: { 'background-image': 'data(bg)', 'background-fit': 'cover', 'background-image-opacity': 1 } },
+                { selector: 'node.heatmap-mode', style: { 'background-color': 'mapData(weight, 1, 30, #3b82f6, #ef4444)', 'background-image-opacity': 0.1, 'border-color': '#fff' } }
             ],
             layout: getLayoutConfig()
         });
@@ -426,8 +445,12 @@ SOFTWARE.
             const node = e.target;
             const neighborhood = node.neighborhood().add(node);
             cy.elements().not(neighborhood).addClass('muted');
+            node.connectedEdges().addClass('hover-highlight');
         });
-        cy.on('mouseout', 'node', function(e) { cy.elements().removeClass('muted'); });
+        cy.on('mouseout', 'node', function(e) { 
+            cy.elements().removeClass('muted'); 
+            cy.elements().removeClass('hover-highlight');
+        });
 
         cy.on('tap', function(evt){
             const target = evt.target;
@@ -449,10 +472,10 @@ SOFTWARE.
             }
 
             if (target.isNode()) {
-                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
                 cy.elements().removeClass('hidden-element');
                 const neighborhood = target.neighborhood().add(target);
                 cy.elements().not(neighborhood).addClass('hidden-element');
+                cy.animate({ fit: { eles: neighborhood, padding: 50 } }, { duration: 500 });
 
                 const name = target.data('label') || target.id();
                 const rawProps = target.data('properties') || {};
@@ -479,12 +502,12 @@ SOFTWARE.
                     } else if (typeof val === 'string') {
                         if (key === 'comment') {
                             displayVal = displayVal.replace(/#\$([a-zA-Z0-9_-]+)/g, (match, nodeName) => {
-                                return `<a class="node-link" onclick="triggerNodeSearch(event, '${nodeName}')">${match}</a>`;
+                                return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${nodeName}')">${match}</a>`;
                             });
                             displayVal = displayVal.replace(/(https?:\/\/[^\s]+)/g, (url) => {
                                 if (url.includes('opencyc.org') || url.includes('cyc.com')) {
                                     const id = url.split('/').pop().replace('>', '').replace('<', '');
-                                    return `<a class="node-link" onclick="triggerNodeSearch(event, '${id}')">Pull Node: ${id}</a>`;
+                                    return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${id}')">Pull Node: ${id}</a>`;
                                 }
                                 return `<a href="${url}" target="_blank" class="wiki-link">External Link ↗</a>`;
                             });
@@ -502,15 +525,24 @@ SOFTWARE.
 
                 contentContainer.innerHTML = `
                     <div class="detail-card">
-                        <span class="badge">Concept Node</span>
-                        <div class="concept-title">${name}</div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <span class="badge">Concept Node</span>
+                                <div class="concept-title">${name}</div>
+                            </div>
+                            <button onclick="hideNode('${target.id()}')" style="background:var(--bg-secondary); border:1px solid rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; font-size:10px; color:#ef4444; cursor:pointer;" title="Hide from Graph">Hide 👁️‍🗨️</button>
+                        </div>
                     </div>
                     <div class="detail-card" style="padding: 10px 20px;">
                         <table class="props-table">${rowsHtml}</table>
                     </div>
                 `;
             } else if (target.isEdge()) {
-                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
+                cy.elements().removeClass('hidden-element');
+                const neighborhood = target.connectedNodes().add(target);
+                cy.elements().not(neighborhood).addClass('hidden-element');
+                cy.animate({ fit: { eles: neighborhood, padding: 50 } }, { duration: 500 });
+                
                 const edgeLabel = target.data('label');
                 const sourceNode = cy.getElementById(target.data('source')).data('label') || target.data('source');
                 const targetNode = cy.getElementById(target.data('target')).data('label') || target.data('target');
@@ -594,9 +626,7 @@ SOFTWARE.
                 bgUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
             }
             
-            node.style('background-image', bgUrl);
-            node.style('background-fit', 'cover');
-            node.style('background-image-opacity', '1');
+            node.data('bg', bgUrl);
         }
     }
 
@@ -618,7 +648,8 @@ SOFTWARE.
         currentSearchTerm = term;
         currentSearchSkip = 0;
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit: SEARCH_LIMIT }) });
+            const limit = useVector ? 10 : SEARCH_LIMIT;
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit }) });
             const data = await response.json();
             cy.remove(cy.elements());
             cy.add(data);
@@ -634,7 +665,8 @@ SOFTWARE.
         currentSearchSkip += SEARCH_LIMIT;
         showLoader(true);
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit: SEARCH_LIMIT }) });
+            const limit = useVector ? 10 : SEARCH_LIMIT;
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit }) });
             const data = await response.json();
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
@@ -663,24 +695,22 @@ SOFTWARE.
 
     window.triggerNodeSearch = function(e, nodeName) {
         e.preventDefault(); e.stopPropagation();
-        document.getElementById('search-input').value = nodeName;
-        expandNode(nodeName).then(() => {
-            const targetNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
-            if (targetNode.length > 0) { cy.elements().unselect(); targetNode.select(); }
-        });
+        window.handleNodeClick(nodeName);
     };
 
     window.handleNodeClick = async function(nodeName) {
         document.getElementById('search-input').value = nodeName;
         
-        const existingNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+        const isTarget = n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName || (n.data('properties') && n.data('properties').guid === nodeName);
+        
+        const existingNode = cy.nodes().filter(isTarget).first();
         if (existingNode.length > 0) {
             existingNode.trigger('tap');
             return;
         }
 
         await expandNode(nodeName);
-        const targetNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+        const targetNode = cy.nodes().filter(isTarget).first();
         if (targetNode.length > 0) {
             targetNode.trigger('tap');
         }
@@ -718,7 +748,7 @@ SOFTWARE.
                 }
                 resultsDiv.innerHTML = list.map(item => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color);">
-                        <a class="node-link" onclick="handleNodeClick('${item.name}')">${getConceptEmoji(item.name)} ${item.name}</a>
+                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${item.name}')">${getConceptEmoji(item.name)} ${item.name}</a>
                     </div>
                 `).join('');
             } else if (type === 'inheritance') {
@@ -730,7 +760,7 @@ SOFTWARE.
                 resultsDiv.innerHTML = props.map(p => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); font-size: 11px;">
                         <strong style="color:var(--accent-primary)">${p.property}</strong>: <span style="color:var(--text-primary)">${p.value}</span> <br>
-                        <span style="color:var(--text-secondary)">Inherited from: <a class="node-link" onclick="handleNodeClick('${p.inheritedFrom}')" style="font-size:10px; padding:2px 4px; border:none; background:none;">${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}</a></span>
+                        <span style="color:var(--text-secondary)">Inherited from: <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${p.inheritedFrom}')" style="font-size:10px; padding:2px 4px; border:none; background:none;">${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}</a></span>
                     </div>
                 `).join('');
             }
@@ -750,7 +780,7 @@ SOFTWARE.
             if (data.results && data.results.length > 0) {
                 resultsDiv.innerHTML = data.results.map(r => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-                        <a class="node-link" onclick="handleNodeClick('${r.name}')">${getConceptEmoji(r.name)} ${r.name}</a>
+                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${r.name}')">${getConceptEmoji(r.name)} ${r.name}</a>
                         <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(r.score * 100).toFixed(1)}% match</span>
                     </div>
                 `).join('');
@@ -783,6 +813,7 @@ SOFTWARE.
                     }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
 
                     resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${data.steps}</div></div>`;
+                    highlightPathInGraph(data.pathNodes);
                 } else {
                     resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${data.message || 'No path found.'}</div>`;
                 }
@@ -793,6 +824,7 @@ SOFTWARE.
                         <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${data.lca}</div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${data.distance} hops</div>
                     </div>`;
+                    highlightPathInGraph(data.pathNodes);
                 } else {
                     resultsDiv.innerHTML = `<div style="color: var(--text-secondary); text-align: center;">${data.message || 'No LCA found.'}</div>`;
                 }
@@ -916,7 +948,11 @@ SOFTWARE.
     window.toggleGraphragFields = function() {
         const action = document.getElementById('graphrag-action').value;
         const container = document.getElementById('graphrag-params-container');
-        if (action === 'resolve') {
+        if (action === 'qa_context') {
+            container.innerHTML = `
+                <div class="form-group"><label>Question</label><input type="text" id="gr-question" value="How are dogs related to mammals?" placeholder="Ask the graph..."></div>
+            `;
+        } else if (action === 'resolve') {
             container.innerHTML = `
                 <div class="form-group"><label>Text Prompt</label><input type="text" id="gr-text" value="Canadian" placeholder="Text to match..."></div>
                 <div class="form-row" style="margin-top:8px;">
@@ -944,6 +980,28 @@ SOFTWARE.
                     <div class="form-group"><label>Entity B</label><input type="text" id="gr-ent2" value="Cat"></div>
                 </div>
             `;
+        } else if (action === 'hybrid_search') {
+            const defaultConstraint = activeConcept || "Animal";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group" style="flex:2;"><label>Vector Search Term</label><input type="text" id="gr-hybrid-term" value="Wild canine"></div>
+                    <div class="form-group" style="flex:2;"><label>Logic Constraint (Ancestor Node)</label><input type="text" id="gr-hybrid-node" value="${defaultConstraint}"></div>
+                </div>
+            `;
+        } else if (action === 'implicit_edges') {
+            const defaultConcept = activeConcept || "Dog";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-implicit-concept" value="${defaultConcept}"></div>
+                </div>
+            `;
+        } else if (action === 'non_monotonic') {
+            const defaultConcept = activeConcept || "Penguin";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-non-concept" value="${defaultConcept}"></div>
+                </div>
+            `;
         }
     };
     window.executeGraphrag = async function() {
@@ -952,7 +1010,9 @@ SOFTWARE.
         outBox.innerHTML = 'Transmitting POST /api/agent/graphrag...';
 
         let params = {};
-        if (action === 'resolve') {
+        if (action === 'qa_context') {
+            params.question = document.getElementById('gr-question').value;
+        } else if (action === 'resolve') {
             params.text = document.getElementById('gr-text').value;
             params.useVector = document.getElementById('gr-vector').value === 'true';
             params.threshold = parseFloat(document.getElementById('gr-threshold').value);
@@ -965,6 +1025,13 @@ SOFTWARE.
             if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim());
         } else if (action === 'connect') {
             params.entities = [document.getElementById('gr-ent1').value, document.getElementById('gr-ent2').value];
+        } else if (action === 'hybrid_search') {
+            params.searchTerm = document.getElementById('gr-hybrid-term').value;
+            params.constraintNode = document.getElementById('gr-hybrid-node').value;
+        } else if (action === 'implicit_edges') {
+            params.concept = document.getElementById('gr-implicit-concept').value;
+        } else if (action === 'non_monotonic') {
+            params.concept = document.getElementById('gr-non-concept').value;
         }
 
         try {
@@ -973,14 +1040,103 @@ SOFTWARE.
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, params })
             });
-            const data = await response.json();
-            outBox.innerHTML = JSON.stringify(data, null, 2);
+            const text = await response.text();
+            try {
+                const data = JSON.parse(text);
+                outBox.innerHTML = JSON.stringify(data, null, 2);
+            } catch (err) {
+                outBox.innerHTML = '<span style="color: #ef4444;">Server returned invalid JSON (HTTP ' + response.status + '). Raw response:<br><br>' + text.replace(/</g, '&lt;') + '</span>';
+            }
         } catch (e) {
             outBox.innerHTML = '<span style="color: #ef4444;">Error calling GraphRAG API: ' + e.message + '</span>';
         }
     };
 
-    window.onload = loadInitialGraph;
+    window.onload = () => {
+        loadInitialGraph();
+        cy.resize();
+    };
+
+    let heatmapEnabled = false;
+    window.toggleHeatmap = function() {
+        heatmapEnabled = !heatmapEnabled;
+        const btn = document.getElementById('layout-heatmap-btn');
+        if (heatmapEnabled) {
+            btn.classList.add('active');
+            // Calculate local degree for heatmap
+            const maxDegree = cy.nodes().max(n => n.degree(false)).value || 30;
+            cy.nodes().forEach(node => {
+                node.data('weight', node.degree(false));
+            });
+            cy.style().selector('node.heatmap-mode').style({
+                'background-color': `mapData(weight, 1, ${Math.max(10, maxDegree)}, #3b82f6, #ef4444)`,
+                'background-image-opacity': 0.15
+            }).update();
+            cy.nodes().addClass('heatmap-mode');
+        } else {
+            btn.classList.remove('active');
+            cy.nodes().removeClass('heatmap-mode');
+        }
+    };
+
+    window.hideNode = function(id) {
+        cy.getElementById(id).remove();
+        const contentContainer = document.getElementById('inspector-content');
+        contentContainer.innerHTML = `<div class="empty-state">Select any node or relationship edge to view its data.</div>`;
+        document.getElementById('inference-controls').style.display = 'none';
+        document.getElementById('inference-empty').style.display = 'block';
+        document.getElementById('inference-results').innerHTML = '';
+        activeConcept = null;
+        cy.elements().removeClass('hidden-element');
+    };
+
+    async function highlightPathInGraph(pathNodes) {
+        if (!pathNodes || pathNodes.length === 0) return;
+        
+        // Fetch any missing nodes first
+        const fetchPromises = pathNodes.map(async nodeName => {
+            const existingNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+            if (existingNode.length === 0) {
+                try {
+                    const res = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nodeName, skip: 0, limit: 1 }) });
+                    cy.add(await res.json());
+                } catch(e) {}
+            }
+        });
+        
+        await Promise.all(fetchPromises);
+        
+        cy.elements().removeClass('path-highlight');
+        cy.elements().addClass('hidden-element'); // Hide everything else
+        
+        // Highlight nodes and connecting edges
+        pathNodes.forEach(nodeName => {
+            const node = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+            if (node.length > 0) {
+                node.removeClass('hidden-element');
+                node.addClass('path-highlight');
+                
+                node.connectedEdges().forEach(edge => {
+                    const src = edge.source().id();
+                    const tgt = edge.target().id();
+                    if (pathNodes.includes(src) && pathNodes.includes(tgt)) {
+                        edge.removeClass('hidden-element');
+                        edge.addClass('path-highlight');
+                    }
+                });
+            }
+        });
+        
+        cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        cy.layout(getLayoutConfig()).run();
+        applyNodeImages();
+        
+        // Wait for layout to center
+        setTimeout(() => {
+            const visible = cy.elements().not('.hidden-element');
+            cy.animate({ fit: { eles: visible, padding: 50 } }, { duration: 500 });
+        }, 100);
+    }
 </script>
 </body>
 </html>

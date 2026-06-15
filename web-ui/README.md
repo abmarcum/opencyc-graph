@@ -38,7 +38,7 @@ Accessible via the frontend UI sidebar, offering advanced semantic logic:
 *   **Multiple Proofs**: Uses `allShortestPaths` to visualize multiple logical connections between concepts.
 
 ### 3. GraphRAG Agent API (`/api/agent/graphrag`)
-A case-insensitive, robust JSON API designed specifically for LLM tool-calling workflows. It supports three distinct actions:
+A case-insensitive, robust JSON API designed specifically for LLM tool-calling workflows. It supports seven distinct actions:
 
 #### A. Entity Resolution (`resolve`)
 Uses `@xenova/transformers` locally in Node to perform Vector Semantic Search against Neo4j, with text-fallback.
@@ -67,7 +67,7 @@ curl -X POST http://localhost:3000/api/agent/graphrag \
 ```
 
 #### C. Concept Bridging (`connect`)
-Discovers multiple logical paths connecting two disparate concepts using `allShortestPaths`, returning arrays of node and edge chains.
+Discovers multiple logical paths connecting two disparate concepts using Neo4j 5.x Quantified Path Patterns, returning arrays of node and edge chains.
 ```bash
 curl -X POST http://localhost:3000/api/agent/graphrag \
   -H "Content-Type: application/json" \
@@ -76,6 +76,50 @@ curl -X POST http://localhost:3000/api/agent/graphrag \
     "params": {
       "entities": ["Doug Flutie", "Football Quarterback"]
     }
+  }'
+```
+
+#### D. Semantic QA Context Generation (`qa_context`)
+Embeds a natural language question and performs a vector search against the graph, returning a compiled context block ready for LLM prompt injection.
+```bash
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "qa_context",
+    "params": { "question": "What is the relationship between animals and humans?" }
+  }'
+```
+
+#### E. Hybrid Neuro-Symbolic Search (`hybrid_search`)
+Performs a vector search for a natural language term, but strictly constrains the results to concepts that are logically descendants of a specific ancestor node.
+```bash
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "hybrid_search",
+    "params": { "searchTerm": "Wild canine", "constraintNode": "Animal" }
+  }'
+```
+
+#### F. Implicit Edge Materialization (`implicit_edges`)
+Climbs the ontological hierarchy to mathematically infer relationships (such as DISJOINT_WITH) that aren't explicitly written to the database, returning the logic behind the inheritance.
+```bash
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "implicit_edges",
+    "params": { "concept": "Dog" }
+  }'
+```
+
+#### G. Non-Monotonic Inheritance (`non_monotonic`)
+Finds inherited properties for a concept by walking up its lineage, while intelligently checking if any intermediate subclasses have explicitly overridden those properties.
+```bash
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "non_monotonic",
+    "params": { "concept": "Penguin" }
   }'
 ```
 

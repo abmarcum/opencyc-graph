@@ -22,7 +22,7 @@ async function checkNodeExists(session, concept) {
     if (!concept) return null;
     const checkQuery = `
         MATCH (c)
-        WHERE c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
+        WHERE c.guid = $concept OR c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
         RETURN coalesce(c.name, c.id) AS exactName LIMIT 1
     `;
     const res = await session.run(checkQuery, { concept });
