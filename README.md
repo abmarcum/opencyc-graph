@@ -29,10 +29,14 @@ A web-based interface for traversing and reasoning over the converted Neo4j data
 * **Modular Backend:** A refactored Express.js backend splitting services into clean, maintainable routes (`/explore`, `/inference`, `/graphrag`).
 
 ### 3. GraphRAG Agent API (`/api/agent/graphrag`)
-A robust, case-insensitive REST API designed specifically for Large Language Model (LLM) agent workflows. It exposes the ontology to AI systems via three core strategies:
+A robust, case-insensitive REST API designed specifically for Large Language Model (LLM) agent workflows. It exposes the ontology to AI systems via seven core strategies:
 * **`resolve`:** Features local **Vector Semantic Search**! Embeds prompt strings using `all-MiniLM-L6-v2` locally via Node.js (`@xenova/transformers`) to query a Neo4j Vector Index. Falls back to exact string match if no semantic match is found.
 * **`subgraph`:** Extracts localized topology around a concept, translates semantic triplets into natural language sentences for better LLM comprehension, and supports dynamic Edge Filtering (`includeEdges`, `excludeEdges`).
-* **`connect`:** Automatically bridges knowledge gaps by returning an array of parallel logical explanations (via `allShortestPaths`) for why concepts are related.
+* **`connect`:** Automatically bridges knowledge gaps by returning an array of parallel logical explanations (via Quantified Path Patterns) for why concepts are related.
+* **`qa_context`:** Performs semantic vector search on a question, retrieving top concepts, graph centrality, and immediate triplet relationships, returning a synthesized context block ready to inject into an LLM prompt.
+* **`hybrid_search`:** Combines LLM vector similarity with strict ontological constraints (e.g. "Find 'Wild canine' but strictly constrained to descendants of 'Animal'").
+* **`implicit_edges`:** Uses structural axioms to hallucinate logically sound edges (like disjointness) that are not physically materialized in the graph database.
+* **`non_monotonic`:** Climbs the hierarchy tree to find inherited traits, while intelligently detecting if an intermediate subclass overrides a higher-level trait.
 
 ---
 
