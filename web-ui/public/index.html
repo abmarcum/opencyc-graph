@@ -1016,6 +1016,14 @@ SOFTWARE.
         const btn = document.getElementById('layout-heatmap-btn');
         if (heatmapEnabled) {
             btn.classList.add('active');
+            // Calculate local degree for heatmap
+            const maxDegree = cy.nodes().max(n => n.degree(false)).value || 30;
+            cy.nodes().forEach(node => {
+                node.data('weight', node.degree(false));
+            });
+            cy.style().selector('node.heatmap-mode').style({
+                'background-color': `mapData(weight, 1, ${Math.max(10, maxDegree)}, #3b82f6, #ef4444)`
+            }).update();
             cy.nodes().addClass('heatmap-mode');
         } else {
             btn.classList.remove('active');
