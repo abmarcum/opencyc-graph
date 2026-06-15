@@ -290,15 +290,12 @@ router.post('/', async (req, res) => {
                         MATCH path = (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(anc)-[r]->(val)
                         WHERE (c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept))
                           AND type(r) <> 'TYPE' AND type(r) <> 'SUBCLASSOF' AND type(r) <> 'DISJOINTWITH'
-                        WITH anc, r, val, nodes(path) AS hierarchy
                         
-                        // Check if any intermediate node in the hierarchy explicitly overrides this relationship
-                        OPTIONAL MATCH (intermediate)-[r_override]->(val_override)
-                        WHERE intermediate IN hierarchy[0..-2]
-                          AND type(r_override) = type(r)
-                          AND val_override <> val
+                        // Extract all intermediate nodes between 'c' and 'anc' (inclusive of 'c', exclusive of 'anc')
+                        WITH anc, r, val, nodes(path)[0..-1] AS intermediates
                         
-                        WITH anc, r, val, collect(coalesce(intermediate.name, intermediate.id)) AS overrides
+                        // For each intermediate node, count if it has an overriding relationship of the same type but different target
+                        WITH anc, r, val, [n IN intermediates WHERE COUNT { (n)-[r_ov]->(v) WHERE type(r_ov) = type(r) AND v <> val } > 0 | coalesce(n.name, n.id)] AS overrides
                         
                         RETURN DISTINCT coalesce(anc.name, anc.id) AS source, 
                                         type(r) AS property, 
