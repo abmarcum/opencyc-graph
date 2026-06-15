@@ -326,7 +326,7 @@ router.post('/', async (req, res) => {
             }
 
             default:
-                return res.status(404).json({ error: \`Unknown action strategy: '\${action}'.\` });
+                return res.status(404).json({ error: `Unknown action strategy: '${action}'.` });
         }
     } catch (err) {
         console.error("[GraphRAG Agent Core Error]:", err);
