@@ -132,9 +132,9 @@ router.post('/', async (req, res) => {
                 const target = entities[1];
 
                 const query = `
-                    MATCH (s) WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
+                    MATCH (s) WHERE (s.guid = $source OR s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
                     WITH s LIMIT 1
-                    MATCH (t) WHERE (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
+                    MATCH (t) WHERE (t.guid = $target OR t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
                     WITH s, t LIMIT 1
                     MATCH path = SHORTEST 3 PATHS (s) ( ()-[]-(m) WHERE m = t OR COUNT { (m)--() } <= 1000 ){1,10} (t)
                     RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
@@ -234,7 +234,7 @@ router.post('/', async (req, res) => {
                     const query = `
                         CALL db.index.vector.queryNodes('node_embedding', 100, $embedding) YIELD node AS n, score
                         MATCH path = (n)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(c)
-                        WHERE (c.id = $constraintNode OR c.name = $constraintNode OR c.lowercase_name = toLower($constraintNode))
+                        WHERE (c.guid = $constraintNode OR c.id = $constraintNode OR c.name = $constraintNode OR c.lowercase_name = toLower($constraintNode))
                         RETURN DISTINCT coalesce(n.name, n.id) AS concept, score, length(path) AS logicDepth
                         ORDER BY score DESC LIMIT 10
                     `;
@@ -288,7 +288,7 @@ router.post('/', async (req, res) => {
                 try {
                     const query = `
                         MATCH path = (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(anc)-[r]->(val)
-                        WHERE (c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept))
+                        WHERE (c.guid = $concept OR c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept))
                           AND type(r) <> 'TYPE' AND type(r) <> 'SUBCLASSOF' AND type(r) <> 'DISJOINTWITH'
                         
                         // Extract all intermediate nodes between 'c' and 'anc' (inclusive of 'c', exclusive of 'anc')

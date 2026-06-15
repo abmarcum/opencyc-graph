@@ -16,7 +16,7 @@ router.post('/', async (req, res) => {
     if (name) {
         cypherQuery = `
             MATCH (n)
-            WHERE n.id = $name OR n.name = $name OR n.lowercase_name = toLower($name)
+            WHERE n.guid = $name OR n.id = $name OR n.name = $name OR n.lowercase_name = toLower($name)
             OPTIONAL MATCH (n)-[r]-(m)
             RETURN n, r, m 
             SKIP $skip LIMIT $limit

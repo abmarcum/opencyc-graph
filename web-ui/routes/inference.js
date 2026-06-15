@@ -16,7 +16,7 @@ router.get('/ancestors', async (req, res) => {
 
         const query = `
             MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(ancestor)
-            WHERE c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
+            WHERE c.guid = $concept OR c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
             RETURN DISTINCT coalesce(ancestor.name, ancestor.id) AS inferredName, ancestor.comment AS definition LIMIT 100
         `;
         const result = await session.run(query, { concept });
@@ -40,7 +40,7 @@ router.get('/descendants', async (req, res) => {
 
         const query = `
             MATCH (descendant)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(c)
-            WHERE c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
+            WHERE c.guid = $concept OR c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept)
             RETURN DISTINCT coalesce(descendant.name, descendant.id) AS inferredName, descendant.guid AS guid LIMIT 100
         `;
         const result = await session.run(query, { concept });

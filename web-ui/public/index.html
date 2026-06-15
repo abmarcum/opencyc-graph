@@ -701,14 +701,16 @@ SOFTWARE.
     window.handleNodeClick = async function(nodeName) {
         document.getElementById('search-input').value = nodeName;
         
-        const existingNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+        const isTarget = n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName || (n.data('properties') && n.data('properties').guid === nodeName);
+        
+        const existingNode = cy.nodes().filter(isTarget).first();
         if (existingNode.length > 0) {
             existingNode.trigger('tap');
             return;
         }
 
         await expandNode(nodeName);
-        const targetNode = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+        const targetNode = cy.nodes().filter(isTarget).first();
         if (targetNode.length > 0) {
             targetNode.trigger('tap');
         }
