@@ -235,8 +235,8 @@ SOFTWARE.
 
                 <!-- EXPERT ENGINE TRIGGER -->
                 <div style="text-align: center; margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-                    <a class="wiki-link" onclick="openExpertPanel()" style="font-size: 11px;">⚙️ Open Expert Inference Engine ↗</a>
-                    <a class="wiki-link" onclick="openGraphragPanel()" style="font-size: 11px; color: #10b981;">🤖 Open GraphRAG API Sandbox ↗</a>
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openExpertPanel()" style="font-size: 11px;">⚙️ Open Expert Inference Engine ↗</a>
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openGraphragPanel()" style="font-size: 11px; color: #10b981;">🤖 Open GraphRAG API Sandbox ↗</a>
                 </div>
             </div>
 
@@ -502,12 +502,12 @@ SOFTWARE.
                     } else if (typeof val === 'string') {
                         if (key === 'comment') {
                             displayVal = displayVal.replace(/#\$([a-zA-Z0-9_-]+)/g, (match, nodeName) => {
-                                return `<a class="node-link" onclick="triggerNodeSearch(event, '${nodeName}')">${match}</a>`;
+                                return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${nodeName}')">${match}</a>`;
                             });
                             displayVal = displayVal.replace(/(https?:\/\/[^\s]+)/g, (url) => {
                                 if (url.includes('opencyc.org') || url.includes('cyc.com')) {
                                     const id = url.split('/').pop().replace('>', '').replace('<', '');
-                                    return `<a class="node-link" onclick="triggerNodeSearch(event, '${id}')">Pull Node: ${id}</a>`;
+                                    return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${id}')">Pull Node: ${id}</a>`;
                                 }
                                 return `<a href="${url}" target="_blank" class="wiki-link">External Link ↗</a>`;
                             });
@@ -746,7 +746,7 @@ SOFTWARE.
                 }
                 resultsDiv.innerHTML = list.map(item => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color);">
-                        <a class="node-link" onclick="handleNodeClick('${item.name}')">${getConceptEmoji(item.name)} ${item.name}</a>
+                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${item.name}')">${getConceptEmoji(item.name)} ${item.name}</a>
                     </div>
                 `).join('');
             } else if (type === 'inheritance') {
@@ -758,7 +758,7 @@ SOFTWARE.
                 resultsDiv.innerHTML = props.map(p => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); font-size: 11px;">
                         <strong style="color:var(--accent-primary)">${p.property}</strong>: <span style="color:var(--text-primary)">${p.value}</span> <br>
-                        <span style="color:var(--text-secondary)">Inherited from: <a class="node-link" onclick="handleNodeClick('${p.inheritedFrom}')" style="font-size:10px; padding:2px 4px; border:none; background:none;">${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}</a></span>
+                        <span style="color:var(--text-secondary)">Inherited from: <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${p.inheritedFrom}')" style="font-size:10px; padding:2px 4px; border:none; background:none;">${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}</a></span>
                     </div>
                 `).join('');
             }
@@ -778,7 +778,7 @@ SOFTWARE.
             if (data.results && data.results.length > 0) {
                 resultsDiv.innerHTML = data.results.map(r => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-                        <a class="node-link" onclick="handleNodeClick('${r.name}')">${getConceptEmoji(r.name)} ${r.name}</a>
+                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${r.name}')">${getConceptEmoji(r.name)} ${r.name}</a>
                         <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(r.score * 100).toFixed(1)}% match</span>
                     </div>
                 `).join('');
