@@ -132,10 +132,11 @@ router.post('/', async (req, res) => {
                 const target = entities[1];
 
                 const query = `
-                    MATCH path = allShortestPaths((s)-[*1..10]-(t))
-                    WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
-                      AND (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
-                      AND NONE(n in nodes(path)[1..-1] WHERE COUNT { (n)--() } > 1000)
+                    MATCH (s) WHERE (s.id = $source OR s.name = $source OR s.lowercase_name = toLower($source))
+                    WITH s LIMIT 1
+                    MATCH (t) WHERE (t.id = $target OR t.name = $target OR t.lowercase_name = toLower($target))
+                    WITH s, t LIMIT 1
+                    MATCH path = SHORTEST 3 PATHS (s) ( ()-[]-(m) WHERE m = t OR COUNT { (m)--() } <= 1000 ){1,10} (t)
                     RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
                            [r IN relationships(path) | r.type] AS relChain LIMIT 3
                 `;
