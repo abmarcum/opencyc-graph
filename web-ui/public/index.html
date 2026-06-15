@@ -630,7 +630,8 @@ SOFTWARE.
         currentSearchTerm = term;
         currentSearchSkip = 0;
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit: SEARCH_LIMIT }) });
+            const limit = useVector ? 10 : SEARCH_LIMIT;
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit }) });
             const data = await response.json();
             cy.remove(cy.elements());
             cy.add(data);
@@ -646,7 +647,8 @@ SOFTWARE.
         currentSearchSkip += SEARCH_LIMIT;
         showLoader(true);
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit: SEARCH_LIMIT }) });
+            const limit = useVector ? 10 : SEARCH_LIMIT;
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit }) });
             const data = await response.json();
             cy.add(data);
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
