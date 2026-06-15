@@ -223,8 +223,110 @@ router.post('/', async (req, res) => {
                 }
             }
 
+            case 'hybrid_search': {
+                const { searchTerm, constraintNode } = params;
+                if (!searchTerm || !constraintNode) return res.status(400).json({ error: "hybrid_search requires searchTerm and constraintNode." });
+                try {
+                    const embedder = await getEmbedder();
+                    const output = await embedder(searchTerm, { pooling: 'mean', normalize: true });
+                    const embedding = Array.from(output.data);
+
+                    const query = `
+                        CALL db.index.vector.queryNodes('node_embedding', 100, $embedding) YIELD node AS n, score
+                        MATCH path = (n)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(c)
+                        WHERE (c.id = $constraintNode OR c.name = $constraintNode OR c.lowercase_name = toLower($constraintNode))
+                        RETURN DISTINCT coalesce(n.name, n.id) AS concept, score, length(path) AS logicDepth
+                        ORDER BY score DESC LIMIT 10
+                    `;
+                    const result = await session.run(query, { embedding, constraintNode });
+                    
+                    if (result.records.length === 0) {
+                        return res.json({ message: `No concepts similar to '${searchTerm}' were found that are also descendants of '${constraintNode}'.` });
+                    }
+                    
+                    const matches = result.records.map(r => ({
+                        concept: r.get('concept'),
+                        similarityScore: r.get('score'),
+                        logicalDepthToConstraint: r.get('logicDepth').toNumber()
+                    }));
+                    return res.json({ contextType: "hybrid_search", matches });
+                } catch (e) {
+                    return res.status(500).json({ error: "Hybrid search failed", details: e.message });
+                }
+            }
+
+            case 'implicit_edges': {
+                const { concept } = params;
+                if (!concept) return res.status(400).json({ error: "implicit_edges requires concept." });
+                try {
+                    const query = `
+                        MATCH (s)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(ancestor)-[:DISJOINTWITH]-(enemy)
+                        WHERE (s.id = $concept OR s.name = $concept OR s.lowercase_name = toLower($concept))
+                          AND NOT (s)-[:DISJOINTWITH]-(enemy)
+                        RETURN DISTINCT coalesce(enemy.name, enemy.id) AS target, coalesce(ancestor.name, ancestor.id) AS reason LIMIT 20
+                    `;
+                    const result = await session.run(query, { concept });
+                    
+                    if (result.records.length === 0) {
+                        return res.json({ message: `No implicit disjoint edges logically inferred for '${concept}'.` });
+                    }
+                    
+                    const edges = result.records.map(r => ({
+                        inferredRelation: 'DISJOINT_WITH',
+                        target: r.get('target'),
+                        reason: `Logically inherited from ancestor '${r.get('reason')}'`
+                    }));
+                    return res.json({ contextType: "implicit_edges", inferredEdges: edges });
+                } catch (e) {
+                    return res.status(500).json({ error: "Implicit edge generation failed", details: e.message });
+                }
+            }
+
+            case 'non_monotonic': {
+                const { concept } = params;
+                if (!concept) return res.status(400).json({ error: "non_monotonic requires concept." });
+                try {
+                    const query = `
+                        MATCH path = (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..5]->(anc)-[r]->(val)
+                        WHERE (c.id = $concept OR c.name = $concept OR c.lowercase_name = toLower($concept))
+                          AND type(r) <> 'TYPE' AND type(r) <> 'SUBCLASSOF' AND type(r) <> 'DISJOINTWITH'
+                        WITH anc, r, val, nodes(path) AS hierarchy
+                        
+                        // Check if any intermediate node in the hierarchy explicitly overrides this relationship
+                        OPTIONAL MATCH (intermediate)-[r_override]->(val_override)
+                        WHERE intermediate IN hierarchy[0..-2]
+                          AND type(r_override) = type(r)
+                          AND val_override <> val
+                        
+                        WITH anc, r, val, collect(coalesce(intermediate.name, intermediate.id)) AS overrides
+                        
+                        RETURN DISTINCT coalesce(anc.name, anc.id) AS source, 
+                                        type(r) AS property, 
+                                        coalesce(val.name, val.id) AS value,
+                                        size(overrides) > 0 AS isOverridden,
+                                        overrides[0] AS overriddenBy
+                        LIMIT 30
+                    `;
+                    const result = await session.run(query, { concept });
+                    
+                    if (result.records.length === 0) {
+                        return res.json({ message: `No inherited properties found for '${concept}'.` });
+                    }
+                    
+                    const properties = result.records.map(r => ({
+                        property: r.get('property'),
+                        value: r.get('value'),
+                        status: r.get('isOverridden') ? "OVERRIDDEN" : "INHERITED",
+                        sourceOfTruth: r.get('isOverridden') ? r.get('overriddenBy') : r.get('source')
+                    }));
+                    return res.json({ contextType: "non_monotonic", properties });
+                } catch (e) {
+                    return res.status(500).json({ error: "Non-monotonic logic failed", details: e.message });
+                }
+            }
+
             default:
-                return res.status(404).json({ error: `Unknown action strategy: '${action}'.` });
+                return res.status(404).json({ error: \`Unknown action strategy: '\${action}'.\` });
         }
     } catch (err) {
         console.error("[GraphRAG Agent Core Error]:", err);

@@ -343,6 +343,9 @@ SOFTWARE.
                             <option value="resolve">Entity Resolution (resolve)</option>
                             <option value="subgraph">Context Expansion (subgraph)</option>
                             <option value="connect">Logical Bridging (connect)</option>
+                            <option value="hybrid_search">Hybrid Neuro-Symbolic Search (hybrid_search)</option>
+                            <option value="implicit_edges">Implicit Edge Materialization (implicit_edges)</option>
+                            <option value="non_monotonic">Non-Monotonic Inheritance (non_monotonic)</option>
                         </select>
                     </div>
                 </div>
@@ -975,6 +978,28 @@ SOFTWARE.
                     <div class="form-group"><label>Entity B</label><input type="text" id="gr-ent2" value="Cat"></div>
                 </div>
             `;
+        } else if (action === 'hybrid_search') {
+            const defaultConstraint = activeConcept || "Animal";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group" style="flex:2;"><label>Vector Search Term</label><input type="text" id="gr-hybrid-term" value="Wild canine"></div>
+                    <div class="form-group" style="flex:2;"><label>Logic Constraint (Ancestor Node)</label><input type="text" id="gr-hybrid-node" value="${defaultConstraint}"></div>
+                </div>
+            `;
+        } else if (action === 'implicit_edges') {
+            const defaultConcept = activeConcept || "Dog";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-implicit-concept" value="${defaultConcept}"></div>
+                </div>
+            `;
+        } else if (action === 'non_monotonic') {
+            const defaultConcept = activeConcept || "Penguin";
+            container.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-non-concept" value="${defaultConcept}"></div>
+                </div>
+            `;
         }
     };
     window.executeGraphrag = async function() {
@@ -998,6 +1023,13 @@ SOFTWARE.
             if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim());
         } else if (action === 'connect') {
             params.entities = [document.getElementById('gr-ent1').value, document.getElementById('gr-ent2').value];
+        } else if (action === 'hybrid_search') {
+            params.searchTerm = document.getElementById('gr-hybrid-term').value;
+            params.constraintNode = document.getElementById('gr-hybrid-node').value;
+        } else if (action === 'implicit_edges') {
+            params.concept = document.getElementById('gr-implicit-concept').value;
+        } else if (action === 'non_monotonic') {
+            params.concept = document.getElementById('gr-non-concept').value;
         }
 
         try {
