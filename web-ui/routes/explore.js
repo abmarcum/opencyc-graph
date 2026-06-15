@@ -32,7 +32,7 @@ router.post('/', async (req, res) => {
                 CALL db.index.vector.queryNodes('node_embedding', $limit, $vector) YIELD node AS n, score
                 OPTIONAL MATCH (n)-[r]-(m)
                 RETURN n, r, m, score
-                SKIP $skip
+                SKIP $skip LIMIT 50
             `;
             queryParams.vector = vector;
         } catch (e) {
