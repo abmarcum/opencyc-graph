@@ -472,10 +472,10 @@ SOFTWARE.
             }
 
             if (target.isNode()) {
-                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
                 cy.elements().removeClass('hidden-element');
                 const neighborhood = target.neighborhood().add(target);
                 cy.elements().not(neighborhood).addClass('hidden-element');
+                cy.animate({ fit: { eles: neighborhood, padding: 50 } }, { duration: 500 });
 
                 const name = target.data('label') || target.id();
                 const rawProps = target.data('properties') || {};
@@ -538,7 +538,11 @@ SOFTWARE.
                     </div>
                 `;
             } else if (target.isEdge()) {
-                cy.animate({ center: { eles: target }, zoom: 1.5 }, { duration: 500 });
+                cy.elements().removeClass('hidden-element');
+                const neighborhood = target.connectedNodes().add(target);
+                cy.elements().not(neighborhood).addClass('hidden-element');
+                cy.animate({ fit: { eles: neighborhood, padding: 50 } }, { duration: 500 });
+                
                 const edgeLabel = target.data('label');
                 const sourceNode = cy.getElementById(target.data('source')).data('label') || target.data('source');
                 const targetNode = cy.getElementById(target.data('target')).data('label') || target.data('target');
