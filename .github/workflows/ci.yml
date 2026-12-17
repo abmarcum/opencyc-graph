@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web-ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax check backend JavaScript
+        run: |
+          node --check server.js
+          node --check mcp-server.js
+          node --check services/neo4j.js
+          node --check services/embedder.js
+          node --check services/validation.js
+          node --check routes/explore.js
+          node --check routes/inference.js
+          node --check routes/graphrag.js
+          node --check routes/system.js
+      - name: Run unit tests
+        run: npm test
+
+  python-etl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile check
+        run: python -m py_compile python/import_opencyc.py
+      - name: Run Python unit tests
+        run: python -m unittest discover -s python/tests -v
+
+  security-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure no tracked .env files or hardcoded credentials
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$'; then
+            echo "ERROR: .env file must not be tracked in git"
+            exit 1
+          fi
+          if git grep -n -E 'helloworld|192\.168\.' -- ':!*.md' ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Hardcoded credential or private LAN IP found"
+            exit 1
+          fi

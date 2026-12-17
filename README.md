@@ -25,14 +25,15 @@ A robust Python script utilizing `rdflib` and the Neo4j driver to parse the raw 
 A web-based interface for traversing and reasoning over the converted Neo4j database.
 * **Interactive Visualization:** A clean UI powered by Cytoscape.js featuring hover-based node isolation and a dynamic sidebar that converts OpenCyc `#$Concepts` in comments into clickable graph-expansion buttons.
 * **Advanced Inference Engine:** Includes Lowest Common Ancestor (LCA) detection, Disjointness Contradiction Checking, dynamic Property Inheritance, pure-Cypher Jaccard Similarity scoring, and Multiple Shortest Path proofs.
-* **Modern Dark UI:** A stunning, premium glassmorphism dark theme designed for mobile and desktop using custom Vanilla CSS.
-* **Modular Backend:** A refactored Express.js backend splitting services into clean, maintainable routes (`/explore`, `/inference`, `/graphrag`).
+* **Modern Apple-Inspired Light UI:** A crisp light-mode macOS/iOS-inspired interface with live concept autocomplete, floating canvas controls (zoom, fit, live edge filters, PNG/JSON export), Shift+click comparison targeting, shareable deep-links, and an Ontology Health & Stats popover.
+* **Modular Backend & Agent Ecosystem:** An Express.js backend with clean routes (`/api/explore`, `/api/inference`, `/api/agent/graphrag`, `/api/health`, `/api/stats`, `/api/openapi.json`) plus a zero-dependency **MCP (Model Context Protocol) server** (`web-ui/mcp-server.js`) for direct LLM client integration.
 
 ### 3. GraphRAG Agent API (`/api/agent/graphrag`)
-A robust, case-insensitive REST API designed specifically for Large Language Model (LLM) agent workflows. It exposes the ontology to AI systems via seven core strategies:
+A robust, case-insensitive REST API designed specifically for Large Language Model (LLM) agent workflows. It exposes the ontology to AI systems via eight core strategies (all visualizable directly on the graph canvas):
 * **`resolve`:** Features local **Vector Semantic Search**! Embeds prompt strings using `all-MiniLM-L6-v2` locally via Node.js (`@xenova/transformers`) to query a Neo4j Vector Index. Falls back to exact string match if no semantic match is found.
 * **`subgraph`:** Extracts localized topology around a concept, translates semantic triplets into natural language sentences for better LLM comprehension, and supports dynamic Edge Filtering (`includeEdges`, `excludeEdges`).
 * **`connect`:** Automatically bridges knowledge gaps by returning an array of parallel logical explanations (via Quantified Path Patterns) for why concepts are related.
+* **`reason`:** Combines resolution, shortest logical bridges, Lowest Common Ancestor, disjointness contradiction checking, and taxonomic profiles into a single structured evidence bundle.
 * **`qa_context`:** Performs semantic vector search on a question, retrieving top concepts, graph centrality, and immediate triplet relationships, returning a synthesized context block ready to inject into an LLM prompt.
 * **`hybrid_search`:** Combines LLM vector similarity with strict ontological constraints (e.g. "Find 'Wild canine' but strictly constrained to descendants of 'Animal'").
 * **`implicit_edges`:** Uses structural axioms to hallucinate logically sound edges (like disjointness) that are not physically materialized in the graph database.
@@ -77,8 +78,9 @@ To run the entire ecosystem (Neo4j and the Node Web UI) without having to config
 
 ### Running with Docker Compose
 
-1. **Spin up the stack:** From the root repository directory containing `docker-compose.yml`, run:
+1. **Configure credentials & spin up the stack:** From the root repository directory containing `docker-compose.yml`, copy `.env.example` to `.env`, set `NEO4J_PASSWORD`, and run:
 ```bash
+   cp .env.example .env
    docker compose up -d
    ```
    This will spin up two services:

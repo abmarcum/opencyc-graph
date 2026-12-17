@@ -1,20 +1,23 @@
-FROM python:3.11-slim
+FROM ghcr.io/astral-sh/uv:0.6 AS uv_bin
 
-# Install system dependencies required for uv and network requests
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+FROM python:3.12-slim
 
-# Install uv (Astral's fast Python package manager)
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.local/bin:${PATH}"
+# Copy pinned uv binary from official image instead of piping curl to sh
+COPY --from=uv_bin /uv /uvx /usr/local/bin/
+
+RUN useradd --create-home --shell /bin/bash appuser
 
 WORKDIR /app
 
 # Copy dependency definitions and sync them
-COPY pyproject.toml .
-RUN uv sync
+COPY pyproject.toml ./
+RUN uv sync --no-dev
 
-# Copy the script
-COPY import_opencyc.py .
+# Copy the importer script
+COPY import_opencyc.py ./
+RUN chown -R appuser:appuser /app
+
+USER appuser
 
 # Set default command to show help (users can override with --neo4j, etc.)
 ENTRYPOINT ["uv", "run", "import_opencyc.py"]

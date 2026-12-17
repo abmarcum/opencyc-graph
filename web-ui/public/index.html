@@ -30,102 +30,706 @@ SOFTWARE.
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <style>
         :root {
-            --bg-main: #0f172a;
-            --bg-card: rgba(30, 41, 59, 0.85);
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --accent-primary: #818cf8;
-            --accent-hover: #6366f1;
-            --border-color: rgba(51, 65, 85, 0.6);
-            --node-bg: #818cf8;
-            --edge-color: #475569;
+            --bg-main: #f5f5f7;
+            --bg-surface: #ffffff;
+            --bg-secondary: #f2f2f7;
+            --bg-card: rgba(255, 255, 255, 0.82);
+            --bg-elevated: rgba(255, 255, 255, 0.94);
+            --text-primary: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --text-tertiary: #8e8e93;
+            --accent-primary: #007aff;
+            --accent-hover: #0062cc;
+            --accent-soft: rgba(0, 122, 255, 0.10);
+            --accent-border: rgba(0, 122, 255, 0.22);
+            --success-color: #248a3d;
+            --success-bg: rgba(52, 199, 89, 0.12);
+            --success-border: rgba(52, 199, 89, 0.28);
+            --danger-color: #d70015;
+            --danger-bg: rgba(255, 59, 48, 0.10);
+            --danger-border: rgba(255, 59, 48, 0.24);
+            --warning-color: #b25000;
+            --border-color: rgba(60, 60, 67, 0.12);
+            --border-strong: rgba(60, 60, 67, 0.20);
+            --node-bg: #007aff;
+            --edge-color: #aeaeb2;
+            --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+            --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        
+
         /* Default Desktop Layout */
-        body { font-family: 'Inter', sans-serif; color: var(--text-primary); background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+        body {
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            color: var(--text-primary);
+            background: var(--bg-main);
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
 
-        .sidebar { width: 400px; background: var(--bg-card); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.5); z-index: 10; flex-shrink: 0; }
-        .sidebar-header { padding: 24px; border-bottom: 1px solid var(--border-color); }
-        .sidebar-header h1 { font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
-        .sidebar-header p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+        .sidebar {
+            width: 390px;
+            background: var(--bg-card);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 1px 0 24px rgba(0, 0, 0, 0.04);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+        .sidebar-header {
+            padding: 22px 24px 18px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sidebar-header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.025em;
+        }
+        .sidebar-header p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            font-weight: 400;
+        }
 
-        .control-section { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--border-color); }
-        .control-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); font-weight: 700; }
+        .control-section {
+            padding: 18px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .control-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
 
-        input, select { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; background: #0f172a; color: var(--text-primary); transition: all 0.2s; font-family: 'Inter', sans-serif;}
-        input:focus, select:focus { outline: none; border-color: var(--accent-primary); background: #1e293b; box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.1); }
-        input::placeholder { color: #64748b; }
+        input, select {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+            font-family: var(--font-sans);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            background: var(--bg-surface);
+            box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.20);
+        }
+        input::placeholder { color: var(--text-tertiary); }
+        input[type="checkbox"], input[type="range"] {
+            accent-color: var(--accent-primary);
+            box-shadow: none;
+        }
 
         .btn-group { display: flex; gap: 8px; }
-        button { flex: 1; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
-        button.primary { background: var(--accent-primary); color: white; }
-        button.primary:hover { background: var(--accent-hover); box-shadow: 0 4px 12px rgba(129, 140, 248, 0.2); }
-        button.secondary { background: #1e293b; color: var(--text-secondary); border: 1px solid var(--border-color); }
-        button.secondary:hover { background: #334155; color: var(--text-primary); }
+        button {
+            flex: 1;
+            padding: 9px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+            border: none;
+            font-family: var(--font-sans);
+            transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease, border-color 0.16s ease;
+        }
+        button:active { transform: scale(0.985); }
+        button.primary {
+            background: var(--accent-primary);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 122, 255, 0.22);
+        }
+        button.primary:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 3px 10px rgba(0, 122, 255, 0.28);
+        }
+        button.secondary {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        button.secondary:hover {
+            background: var(--bg-secondary);
+            border-color: rgba(60, 60, 67, 0.28);
+        }
+        button.btn-danger {
+            background: #ff3b30;
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(255, 59, 48, 0.22);
+        }
+        button.btn-danger:hover {
+            background: var(--danger-color);
+            box-shadow: 0 3px 10px rgba(215, 0, 21, 0.24);
+        }
+        button.btn-success {
+            background: var(--success-color);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(36, 138, 61, 0.22);
+        }
+        button.btn-success:hover {
+            background: #1d7232;
+            box-shadow: 0 3px 10px rgba(36, 138, 61, 0.26);
+        }
 
-        .toggle-group { display: flex; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid var(--border-color); }
-        .toggle-btn { flex: 1; padding: 8px; font-size: 12px; font-weight: 600; color: var(--text-secondary); border-radius: 6px; text-align: center; cursor: pointer; transition: all 0.2s; }
-        .toggle-btn.active { background: #334155; color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        /* macOS / iOS Segmented Control */
+        .toggle-group {
+            display: flex;
+            background: rgba(118, 118, 128, 0.12);
+            padding: 3px;
+            border-radius: 10px;
+            gap: 2px;
+        }
+        .toggle-btn {
+            flex: 1;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-radius: 7.5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            user-select: none;
+        }
+        .toggle-btn:hover:not(.active) { color: var(--text-primary); }
+        .toggle-btn.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+        }
 
-        .inspector-panel { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; background: rgba(0,0,0,0.2); }
-        .detail-card { background: #1e293b; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .badge { background: rgba(129, 140, 248, 0.15); color: var(--accent-primary); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 12px; display: inline-block; }
-        .badge.edge { background: #334155; color: var(--text-secondary); }
-        .concept-title { font-size: 18px; font-weight: 700; color: var(--text-primary); line-height: 1.4; word-break: break-word; }
+        .inspector-panel {
+            flex: 1;
+            padding: 20px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: rgba(242, 242, 247, 0.65);
+        }
+        .detail-card {
+            background: var(--bg-surface);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.025);
+        }
+        .badge {
+            background: var(--accent-soft);
+            color: var(--accent-primary);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        .badge.edge {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+        }
+        .concept-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            line-height: 1.35;
+            word-break: break-word;
+        }
 
-        .array-badge { display: inline-block; background: #334155; color: #cbd5e1; padding: 3px 8px; border-radius: 6px; font-size: 11px; margin: 2px; border: 1px solid #475569; }
+        .array-badge {
+            display: inline-block;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 3px 9px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 500;
+            margin: 2px;
+            border: 1px solid var(--border-color);
+        }
 
-        .wiki-link { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-primary); text-decoration: none; font-weight: 500; cursor: pointer;}
+        .wiki-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--accent-primary);
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+        }
         .wiki-link:hover { text-decoration: underline; }
 
         .node-link {
-            display: inline-flex; align-items: center; gap: 4px;
-            color: var(--accent-primary); background: rgba(129, 140, 248, 0.1);
-            text-decoration: none; font-weight: 600; cursor: pointer;
-            padding: 2px 8px; border-radius: 6px; margin: 0 2px;
-            border: 1px solid rgba(129, 140, 248, 0.2); transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--accent-primary);
+            background: var(--accent-soft);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 8px;
+            border-radius: 7px;
+            margin: 0 2px;
+            border: 1px solid var(--accent-border);
+            transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
         }
-        .node-link:hover { background: var(--accent-primary); color: #ffffff; }
+        .node-link:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .sub-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--bg-secondary);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .hide-node-btn {
+            flex: 0 0 auto;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--danger-color);
+            cursor: pointer;
+        }
+        .hide-node-btn:hover {
+            background: rgba(255, 59, 48, 0.18);
+        }
 
         .props-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .props-table th { text-align: left; padding: 10px 8px 10px 0; color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border-color); width: 35%; vertical-align: top; text-transform: capitalize; }
-        .props-table td { padding: 10px 0 10px 8px; color: var(--text-primary); border-bottom: 1px solid var(--border-color); word-break: break-word; line-height: 1.5; }
+        .props-table th {
+            text-align: left;
+            padding: 10px 8px 10px 0;
+            color: var(--text-secondary);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border-color);
+            width: 35%;
+            vertical-align: top;
+            text-transform: capitalize;
+        }
+        .props-table td {
+            padding: 10px 0 10px 8px;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+            word-break: break-word;
+            line-height: 1.5;
+        }
         .props-table tr:last-child th, .props-table tr:last-child td { border-bottom: none; }
 
-        .empty-state { color: var(--text-secondary); font-size: 13px; text-align: center; margin-top: 20px; margin-bottom: 20px; line-height: 1.6; }
+        .empty-state {
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-align: center;
+            margin-top: 20px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
 
-        .main-content { flex: 1; position: relative; height: 100%; min-width: 0; }
-        #cy { 
-            width: 100%; height: 100%; 
-            background-image: radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px); 
+        .main-content { flex: 1; position: relative; height: 100%; min-width: 0; background: var(--bg-main); }
+        #cy {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-main);
+            background-image: radial-gradient(rgba(60, 60, 67, 0.12) 1px, transparent 1px);
             background-size: 24px 24px;
         }
-        .loader { position: absolute; top: 24px; right: 24px; background: rgba(15, 23, 42, 0.8); color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); display: none; z-index: 20; }
-        
-        #inference-results::-webkit-scrollbar { width: 6px; }
-        #inference-results::-webkit-scrollbar-track { background: transparent; }
-        #inference-results::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        .loader {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 9px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: saturate(180%) blur(16px);
+            -webkit-backdrop-filter: saturate(180%) blur(16px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+            display: none;
+            z-index: 20;
+        }
 
-        /* EXPERT MODAL CSS */
-        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        /* Subtle macOS-style scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(60, 60, 67, 0.20); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(60, 60, 67, 0.34); }
+
+        /* EXPERT & SANDBOX MODALS (macOS Sheet Style) */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.26);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
         .modal-overlay.open { opacity: 1; pointer-events: all; }
-        .modal-content { background: #1e293b; border-radius: 16px; width: 600px; max-width: 90vw; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3); transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-        .modal-overlay.open .modal-content { transform: translateY(0); }
-        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
-        .modal-header h2 { font-size: 18px; font-weight: 700; color: var(--text-primary); }
-        .close-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px; border-radius: 4px; }
-        .close-btn:hover { background: #334155; color: var(--text-primary); }
-        .modal-body { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
-        .form-row { display: flex; gap: 16px; }
-        .form-group { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .modal-content {
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(24px);
+            -webkit-backdrop-filter: saturate(180%) blur(24px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 18px;
+            width: 600px;
+            max-width: 90vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.16), 0 4px 16px rgba(0, 0, 0, 0.06);
+            transform: translateY(16px) scale(0.98);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal-overlay.open .modal-content { transform: translateY(0) scale(1); }
+        .modal-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h2 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+        .close-btn {
+            flex: 0 0 auto;
+            background: rgba(118, 118, 128, 0.10);
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-btn:hover {
+            background: rgba(118, 118, 128, 0.18);
+            color: var(--text-primary);
+        }
+        .modal-body { padding: 22px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+        .form-row { display: flex; gap: 14px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
         .form-group label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-        .expert-results { background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 12px; padding: 16px; border-radius: 8px; min-height: 120px; max-height: 250px; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; border: 1px solid var(--border-color); }
+        .expert-results {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            min-height: 120px;
+            max-height: 260px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.55;
+            border: 1px solid var(--border-color);
+        }
+        .graphrag-results {
+            background: #f3faf5;
+            color: #164e27;
+            border: 1px solid var(--success-border);
+            min-height: 150px;
+        }
+
+        /* Autocomplete Popover */
+        .autocomplete-menu {
+            position: fixed;
+            z-index: 250;
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+            max-height: 260px;
+            overflow-y: auto;
+            padding: 4px;
+            display: none;
+        }
+        .autocomplete-menu.open { display: block; }
+        .autocomplete-item {
+            padding: 8px 11px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            transition: background-color 0.12s ease;
+        }
+        .autocomplete-item:hover, .autocomplete-item.active {
+            background: var(--accent-soft);
+        }
+        .autocomplete-item-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .autocomplete-item.active .autocomplete-item-name { color: var(--accent-primary); }
+        .autocomplete-item-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Search input shortcut badge */
+        .input-with-kbd { position: relative; }
+        .input-with-kbd input { padding-right: 44px; }
+        .kbd-hint {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            font-weight: 600;
+            font-family: var(--font-sans);
+            color: var(--text-tertiary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 2px 6px;
+            pointer-events: none;
+        }
+
+        /* Floating Apple-style Canvas Toolbar */
+        .canvas-toolbar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 6px;
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.10), 0 1px 4px rgba(0, 0, 0, 0.05);
+            z-index: 25;
+            max-width: calc(100% - 24px);
+            overflow-x: auto;
+        }
+        .toolbar-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 11px;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .toolbar-btn:hover { background: rgba(118, 118, 128, 0.10); }
+        .toolbar-btn.active { background: var(--accent-soft); color: var(--accent-primary); }
+        .toolbar-divider {
+            width: 1px;
+            height: 20px;
+            background: var(--border-color);
+            margin: 0 3px;
+            flex-shrink: 0;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--text-tertiary);
+            display: inline-block;
+        }
+        .status-dot.ok { background: #34c759; box-shadow: 0 0 0 2px rgba(52, 199, 89, 0.22); }
+        .status-dot.error { background: #ff3b30; box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.22); }
+
+        /* Edge Filter Popover */
+        .edge-filter-popover {
+            position: absolute;
+            bottom: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 340px;
+            max-width: calc(100% - 24px);
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+            z-index: 30;
+            display: none;
+        }
+        .edge-filter-popover.open { display: block; }
+        .edge-chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .edge-chip {
+            flex: 0 0 auto;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .edge-chip.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+        .edge-chip.dimmed {
+            opacity: 0.45;
+            text-decoration: line-through;
+        }
+
+        /* Stats Grid & Progress Bar */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .stat-tile {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .stat-tile-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .stat-tile-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(118, 118, 128, 0.14);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #007aff, #34c759);
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        /* Node Inspector Quick Action Row */
+        .node-actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+        .node-action-btn {
+            flex: 0 1 auto;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+        .node-action-btn:hover { background: var(--accent-soft); color: var(--accent-primary); border-color: var(--accent-border); }
+
+        /* macOS Frosted Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(18px);
+            -webkit-backdrop-filter: saturate(180%) blur(18px);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 9px 18px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 300;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
         /* RESPONSIVE DESIGN FOR MOBILE */
         @media (max-width: 768px) {
@@ -133,24 +737,25 @@ SOFTWARE.
                 flex-direction: column;
                 height: auto;
                 min-height: 100vh;
-                overflow-y: auto; /* allow native page scrolling */
+                overflow-y: auto;
             }
             .main-content {
                 width: 100%;
-                height: 50vh; /* graph gets top half of viewport */
+                height: 50vh;
                 min-height: 350px;
                 order: 1;
-                flex: none; /* prevent flex shrinkage */
+                flex: none;
             }
             .sidebar {
                 width: 100%;
-                height: auto; /* let sidebar expand naturally */
+                height: auto;
                 order: 2;
                 border-right: none;
                 border-top: 1px solid var(--border-color);
+                box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.04);
             }
             .inspector-panel {
-                overflow-y: visible; /* let it flow into the document instead of its own scroll box */
+                overflow-y: visible;
             }
             .form-row {
                 flex-direction: column;
@@ -178,7 +783,10 @@ SOFTWARE.
         </div>
 
         <div class="control-section">
-            <input type="text" id="search-input" placeholder="Search concept (e.g., Canadian)..." onkeypress="handleKeyPress(event)">
+            <div class="input-with-kbd">
+                <input type="text" id="search-input" data-autocomplete="concept" autocomplete="off" placeholder="Search concept (e.g., Canadian)..." onkeypress="handleKeyPress(event)">
+                <span class="kbd-hint">⌘K</span>
+            </div>
             <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); cursor: pointer;">
                 <input type="checkbox" id="search-semantic-toggle" style="width: auto;">
                 Use Semantic Search (Vector k-NN)
@@ -220,23 +828,23 @@ SOFTWARE.
                     <button class="secondary" onclick="setHighlight(this); runVectorSimilar()" style="font-size: 11px; padding: 6px; margin-top: 4px;">Find Semantically Similar (k-NN)</button>
                 </div>
                 
-                <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
-                    <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Targeted Analysis</span>
-                    <input type="text" id="proof-target" placeholder="Target concept (e.g., Animal)" style="padding: 8px 12px; font-size: 13px;">
+                <div class="sub-panel">
+                    <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Targeted Analysis</span>
+                    <input type="text" id="proof-target" data-autocomplete="concept" autocomplete="off" placeholder="Target concept (or Shift+Click node)" style="padding: 8px 12px; font-size: 13px;">
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('explain')" style="font-size: 11px; padding: 6px;">Prove (Paths)</button>
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('lca')" style="font-size: 11px; padding: 6px;">Find LCA</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('explain')" style="font-size: 11px; padding: 7px;">Prove (Paths)</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('lca')" style="font-size: 11px; padding: 7px;">Find LCA</button>
                     </div>
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('contradiction')" style="font-size: 11px; padding: 6px; background: #b91c1c;">Contradiction</button>
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('similarity')" style="font-size: 11px; padding: 6px; background: #059669;">Jaccard Score</button>
+                        <button class="btn-danger" onclick="setHighlight(this); explainRelationship('contradiction')" style="font-size: 11px; padding: 7px;">Contradiction</button>
+                        <button class="btn-success" onclick="setHighlight(this); explainRelationship('similarity')" style="font-size: 11px; padding: 7px;">Jaccard Score</button>
                     </div>
                 </div>
 
                 <!-- EXPERT ENGINE TRIGGER -->
-                <div style="text-align: center; margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-                    <a href="javascript:void(0)" class="wiki-link" onclick="openExpertPanel()" style="font-size: 11px;">⚙️ Open Expert Inference Engine ↗</a>
-                    <a href="javascript:void(0)" class="wiki-link" onclick="openGraphragPanel()" style="font-size: 11px; color: #10b981;">🤖 Open GraphRAG API Sandbox ↗</a>
+                <div style="text-align: center; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center;">
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openExpertPanel()" style="font-size: 12px;">⚙️ Open Expert Inference Engine ↗</a>
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openGraphragPanel()" style="font-size: 12px; color: var(--success-color);">🤖 Open GraphRAG API Sandbox ↗</a>
                 </div>
             </div>
 
@@ -247,9 +855,9 @@ SOFTWARE.
             <span class="control-label">Property Inspector</span>
             <div id="inspector-content">
                 <div class="empty-state">
-                    <svg style="width:48px;height:48px;color:#cbd5e1;margin-bottom:12px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><br>
+                    <svg style="width:44px;height:44px;color:var(--text-tertiary);margin-bottom:10px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><br>
                     Select any node or relationship edge to view its data.<br>
-                    <strong style="color:var(--text-primary); margin-top:8px; display:block;">Double-click</strong> a node to expand its connections.
+                    <strong style="color:var(--text-primary); margin-top:8px; display:block;">Double-click</strong> to expand · <strong>Shift+click</strong> to set comparison target.
                 </div>
             </div>
         </div>
@@ -258,7 +866,38 @@ SOFTWARE.
     <div class="main-content">
         <div id="loader" class="loader">Processing Cypher Query...</div>
         <div id="cy"></div>
+
+        <!-- LIVE EDGE FILTER POPOVER -->
+        <div id="edge-filter-popover" class="edge-filter-popover">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="control-label">Visible Relationship Types</span>
+                <button type="button" class="node-action-btn" onclick="resetEdgeFilters()">Show All</button>
+            </div>
+            <div id="edge-chip-list" class="edge-chip-list">
+                <span style="font-size:12px; color:var(--text-secondary);">No edges on canvas yet.</span>
+            </div>
+        </div>
+
+        <!-- FLOATING APPLE-STYLE CANVAS TOOLBAR -->
+        <div class="canvas-toolbar" role="toolbar" aria-label="Graph canvas controls">
+            <button type="button" class="toolbar-btn" onclick="zoomGraph(1.25)" title="Zoom In">+</button>
+            <button type="button" class="toolbar-btn" onclick="zoomGraph(0.8)" title="Zoom Out">−</button>
+            <button type="button" class="toolbar-btn" onclick="fitGraph()" title="Fit to View">Fit</button>
+            <button type="button" class="toolbar-btn" onclick="clearGraphHighlights()" title="Clear Isolation & Highlights">Show All</button>
+            <div class="toolbar-divider"></div>
+            <button type="button" id="edge-filter-btn" class="toolbar-btn" onclick="toggleEdgeFilterPopover()" title="Filter visible edge types">Edges</button>
+            <button type="button" class="toolbar-btn" onclick="exportGraphPng()" title="Download PNG snapshot">PNG</button>
+            <button type="button" class="toolbar-btn" onclick="exportGraphJson()" title="Download subgraph JSON">JSON</button>
+            <div class="toolbar-divider"></div>
+            <button type="button" id="stats-toolbar-btn" class="toolbar-btn" onclick="openStatsModal()" title="Ontology Stats & Health">
+                <span id="health-dot" class="status-dot"></span>
+                <span id="health-label">Stats</span>
+            </button>
+        </div>
     </div>
+
+    <div id="autocomplete-menu" class="autocomplete-menu" role="listbox"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <!-- EXPERT INFERENCE MODAL -->
     <div id="expert-modal" class="modal-overlay">
@@ -266,18 +905,18 @@ SOFTWARE.
             <div class="modal-header">
                 <h2>Expert Inference Engine</h2>
                 <button class="close-btn" onclick="closeExpertPanel()">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
             <div class="modal-body">
                 <div class="form-row">
                     <div class="form-group">
                         <label>Active Source Node</label>
-                        <input type="text" id="expert-source" readonly style="background: #eef2ff; color: var(--accent-hover); font-weight: 600;">
+                        <input type="text" id="expert-source" readonly style="background: var(--accent-soft); color: var(--accent-primary); border-color: var(--accent-border); font-weight: 600;">
                     </div>
                     <div class="form-group">
                         <label>Target Node (For Proofs)</label>
-                        <input type="text" id="expert-target" placeholder="Leave blank for Discovery mode">
+                        <input type="text" id="expert-target" data-autocomplete="concept" autocomplete="off" placeholder="Leave blank for Discovery mode">
                     </div>
                 </div>
 
@@ -308,8 +947,8 @@ SOFTWARE.
                         <input type="text" id="expert-edges" placeholder="TYPE|SUBCLASSOF|DISJOINTWITH (leave blank for ALL)">
                     </div>
                     <div class="form-group" style="flex: 1;">
-                        <label>Max Hops (Depth): <span id="hop-display">25</span></label>
-                        <input type="range" id="expert-hops" min="1" max="50" value="25" oninput="document.getElementById('hop-display').innerText = this.value">
+                        <label>Max Hops (Depth): <span id="hop-display">4</span></label>
+                        <input type="range" id="expert-hops" min="1" max="10" value="4" oninput="document.getElementById('hop-display').textContent = this.value">
                     </div>
                 </div>
 
@@ -331,7 +970,7 @@ SOFTWARE.
             <div class="modal-header">
                 <h2>GraphRAG API Sandbox</h2>
                 <button class="close-btn" onclick="closeGraphragPanel()">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
             <div class="modal-body">
@@ -343,6 +982,7 @@ SOFTWARE.
                             <option value="resolve">Entity Resolution (resolve)</option>
                             <option value="subgraph">Context Expansion (subgraph)</option>
                             <option value="connect">Logical Bridging (connect)</option>
+                            <option value="reason">Combined Reasoning Bundle (reason)</option>
                             <option value="hybrid_search">Hybrid Neuro-Symbolic Search (hybrid_search)</option>
                             <option value="implicit_edges">Implicit Edge Materialization (implicit_edges)</option>
                             <option value="non_monotonic">Non-Monotonic Inheritance (non_monotonic)</option>
@@ -350,18 +990,34 @@ SOFTWARE.
                     </div>
                 </div>
 
-                <div id="graphrag-params-container" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1); margin-bottom: 12px;">
+                <div id="graphrag-params-container" class="sub-panel" style="margin-bottom: 4px;">
                     <!-- Filled by JS -->
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
-                    <button class="primary" style="background: #059669; padding: 10px 24px;" onclick="window.executeGraphrag()">Send POST Request</button>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" id="graphrag-visualize-btn" class="secondary" style="flex: 0 1 auto; padding: 10px 18px; display: none;" onclick="window.visualizeGraphragResult()">Visualize in Graph</button>
+                    <button class="btn-success" style="flex: 0 1 auto; padding: 10px 24px;" onclick="window.executeGraphrag()">Send POST Request</button>
                 </div>
 
                 <div class="form-group">
                     <label>JSON Response Payload</label>
-                    <div id="graphrag-results-container" class="expert-results" style="font-family: monospace; white-space: pre-wrap; font-size: 12px; color: #a7f3d0; background: #064e3b; border: 1px solid #047857; min-height: 150px;">Awaiting request...</div>
+                    <div id="graphrag-results-container" class="expert-results graphrag-results">Awaiting request...</div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONTOLOGY STATS & HEALTH MODAL -->
+    <div id="stats-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 540px;">
+            <div class="modal-header">
+                <h2>Ontology Health &amp; Insights</h2>
+                <button class="close-btn" onclick="closeStatsModal()">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="modal-body" id="stats-modal-body">
+                <div class="empty-state">Loading ontology metrics...</div>
             </div>
         </div>
     </div>
@@ -370,6 +1026,506 @@ SOFTWARE.
     let cy;
     let activeLayoutMode = 'graph';
     let activeConcept = null;
+
+    const wikiThumbnailCache = new Map();
+    const emojiSvgCache = new Map();
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeExternalUrl(rawUrl) {
+        if (typeof rawUrl !== 'string') return null;
+        try {
+            const parsed = new URL(rawUrl.trim());
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                return parsed.href;
+            }
+        } catch (e) {
+            return null;
+        }
+        return null;
+    }
+
+    function renderNodeLink(nodeName, labelText = nodeName, extraStyle = '') {
+        const styleAttr = extraStyle ? ` style="${extraStyle}"` : '';
+        return `<a href="#" class="node-link" data-node-name="${escapeHtml(nodeName)}"${styleAttr}>${escapeHtml(labelText)}</a>`;
+    }
+
+    function renderExternalLink(rawUrl, label = 'External Link ↗') {
+        const safeHref = sanitizeExternalUrl(rawUrl);
+        if (!safeHref) return escapeHtml(rawUrl);
+        return `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer" class="wiki-link">${escapeHtml(label)}</a>`;
+    }
+
+    function formatCommentHtml(rawComment) {
+        const tokenRegex = /#\$([a-zA-Z0-9_-]+)|(https?:\/\/[^\s<>"]+)/g;
+        let out = '';
+        let lastIndex = 0;
+        let match;
+
+        while ((match = tokenRegex.exec(rawComment)) !== null) {
+            if (match.index > lastIndex) {
+                out += escapeHtml(rawComment.slice(lastIndex, match.index));
+            }
+            if (match[1]) {
+                out += renderNodeLink(match[1], match[0]);
+            } else if (match[2]) {
+                const rawUrl = match[2];
+                const safeHref = sanitizeExternalUrl(rawUrl);
+                if (safeHref && (safeHref.includes('opencyc.org') || safeHref.includes('cyc.com'))) {
+                    const id = safeHref.split('/').pop().replace(/[<>]/g, '');
+                    out += renderNodeLink(id, `Pull Node: ${id}`);
+                } else {
+                    out += renderExternalLink(rawUrl);
+                }
+            }
+            lastIndex = tokenRegex.lastIndex;
+        }
+        if (lastIndex < rawComment.length) {
+            out += escapeHtml(rawComment.slice(lastIndex));
+        }
+        return out;
+    }
+
+    // Delegated click handler avoids inline JS interpolation and handles quotes/special chars safely
+    document.addEventListener('click', (e) => {
+        const nodeLink = e.target.closest('[data-node-name]');
+        if (nodeLink) {
+            e.preventDefault();
+            e.stopPropagation();
+            const nodeName = nodeLink.getAttribute('data-node-name');
+            if (nodeName) window.handleNodeClick(nodeName);
+            return;
+        }
+        const hideBtn = e.target.closest('[data-hide-node]');
+        if (hideBtn) {
+            e.preventDefault();
+            const nodeId = hideBtn.getAttribute('data-hide-node');
+            if (nodeId) window.hideNode(nodeId);
+            return;
+        }
+        const expandMoreBtn = e.target.closest('[data-expand-more]');
+        if (expandMoreBtn) {
+            e.preventDefault();
+            const nodeId = expandMoreBtn.getAttribute('data-expand-more');
+            if (nodeId) window.expandSelectedNodeMore(nodeId);
+            return;
+        }
+        const setTargetBtn = e.target.closest('[data-set-target]');
+        if (setTargetBtn) {
+            e.preventDefault();
+            const nodeId = setTargetBtn.getAttribute('data-set-target');
+            if (nodeId) window.setProofTarget(nodeId);
+            return;
+        }
+        const copyLinkBtn = e.target.closest('[data-copy-link]');
+        if (copyLinkBtn) {
+            e.preventDefault();
+            const nodeId = copyLinkBtn.getAttribute('data-copy-link');
+            if (nodeId) window.copyConceptLink(nodeId);
+            return;
+        }
+        const edgeChip = e.target.closest('[data-edge-filter]');
+        if (edgeChip) {
+            e.preventDefault();
+            const lbl = edgeChip.getAttribute('data-edge-filter');
+            if (hiddenEdgeLabels.has(lbl)) hiddenEdgeLabels.delete(lbl);
+            else hiddenEdgeLabels.add(lbl);
+            applyEdgeVisibility();
+            refreshEdgeFilterChips();
+        }
+    });
+
+    function updateNodeWeights() {
+        if (!cy) return;
+        cy.batch(() => {
+            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        });
+    }
+
+    let lastGraphragNodes = [];
+    const nodeExpandOffsets = new Map();
+    const hiddenEdgeLabels = new Set();
+    let toastTimer = null;
+
+    function showToast(message) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function syncUrlState(params) {
+        if (typeof history === 'undefined' || !history.replaceState) return;
+        const url = new URL(window.location.href);
+        url.search = '';
+        Object.entries(params || {}).forEach(([k, v]) => {
+            if (v) url.searchParams.set(k, v);
+        });
+        history.replaceState(null, '', url.toString());
+    }
+
+    window.copyConceptLink = async function(conceptName) {
+        syncUrlState({ concept: conceptName });
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            showToast(`Copied link for "${conceptName}"`);
+        } catch (e) {
+            showToast(`Updated URL for "${conceptName}"`);
+        }
+    };
+
+    window.setProofTarget = function(conceptName) {
+        const proofInput = document.getElementById('proof-target');
+        const expertInput = document.getElementById('expert-target');
+        if (proofInput) proofInput.value = conceptName;
+        if (expertInput) expertInput.value = conceptName;
+        showToast(`Comparison target set to "${conceptName}"`);
+    };
+
+    window.expandSelectedNodeMore = async function(nodeId) {
+        const filterInput = document.getElementById('node-edge-filter');
+        const rawFilter = filterInput ? filterInput.value.trim() : '';
+        const edgeTypes = rawFilter ? rawFilter.split(/[,|]/).map(s => s.trim()).filter(Boolean) : undefined;
+        const key = `${nodeId}::${edgeTypes ? edgeTypes.join('|') : '*'}`;
+        const nextSkip = nodeExpandOffsets.get(key) || 0;
+        const added = await expandNode(nodeId, { skip: nextSkip, edgeTypes });
+        nodeExpandOffsets.set(key, nextSkip + SEARCH_LIMIT);
+        if (added === 0) {
+            showToast('No additional matching neighbors found.');
+        } else {
+            showToast(`Loaded ${added} new graph elements.`);
+        }
+    };
+
+    // --- LIVE CONCEPT AUTOCOMPLETE --- //
+    const acState = {
+        activeInput: null,
+        items: [],
+        selectedIndex: -1,
+        debounceTimer: null,
+        controller: null
+    };
+
+    function hideAutocomplete() {
+        const menu = document.getElementById('autocomplete-menu');
+        if (menu) menu.classList.remove('open');
+        acState.items = [];
+        acState.selectedIndex = -1;
+    }
+
+    function positionAutocomplete(inputEl) {
+        const menu = document.getElementById('autocomplete-menu');
+        if (!menu || !inputEl) return;
+        const rect = inputEl.getBoundingClientRect();
+        menu.style.left = `${rect.left}px`;
+        menu.style.top = `${rect.bottom + 4}px`;
+        menu.style.width = `${Math.max(rect.width, 220)}px`;
+    }
+
+    function renderAutocomplete(suggestions) {
+        const menu = document.getElementById('autocomplete-menu');
+        if (!menu || !acState.activeInput || !suggestions || suggestions.length === 0) {
+            hideAutocomplete();
+            return;
+        }
+        acState.items = suggestions;
+        acState.selectedIndex = -1;
+        positionAutocomplete(acState.activeInput);
+        menu.innerHTML = suggestions.map((s, idx) => `
+            <div class="autocomplete-item" role="option" data-ac-index="${idx}">
+                <div class="autocomplete-item-name">${escapeHtml(getConceptEmoji(s.name))} ${escapeHtml(s.name)}</div>
+                ${s.comment ? `<div class="autocomplete-item-desc">${escapeHtml(s.comment)}</div>` : ''}
+            </div>
+        `).join('');
+        menu.classList.add('open');
+    }
+
+    function selectAutocompleteItem(index) {
+        if (!acState.activeInput || index < 0 || index >= acState.items.length) return;
+        const picked = acState.items[index];
+        acState.activeInput.value = picked.name;
+        const wasSearch = acState.activeInput.id === 'search-input';
+        hideAutocomplete();
+        if (wasSearch) {
+            searchConcept();
+        }
+    }
+
+    document.addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target || target.getAttribute('data-autocomplete') !== 'concept') return;
+        acState.activeInput = target;
+        const q = target.value.trim();
+        clearTimeout(acState.debounceTimer);
+        if (q.length < 2) {
+            hideAutocomplete();
+            return;
+        }
+        acState.debounceTimer = setTimeout(async () => {
+            if (acState.controller) acState.controller.abort();
+            acState.controller = new AbortController();
+            try {
+                const res = await fetch(`api/explore/suggest?q=${encodeURIComponent(q)}&limit=8`, { signal: acState.controller.signal });
+                if (!res.ok) return hideAutocomplete();
+                const data = await res.json();
+                if (acState.activeInput === target) {
+                    renderAutocomplete(data.suggestions || []);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') hideAutocomplete();
+            }
+        }, 180);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('autocomplete-menu');
+        const isAcOpen = menu && menu.classList.contains('open');
+
+        // Autocomplete keyboard navigation
+        if (isAcOpen && acState.activeInput === document.activeElement) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                acState.selectedIndex = (acState.selectedIndex + 1) % acState.items.length;
+                menu.querySelectorAll('.autocomplete-item').forEach((el, i) => el.classList.toggle('active', i === acState.selectedIndex));
+                return;
+            }
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                acState.selectedIndex = (acState.selectedIndex - 1 + acState.items.length) % acState.items.length;
+                menu.querySelectorAll('.autocomplete-item').forEach((el, i) => el.classList.toggle('active', i === acState.selectedIndex));
+                return;
+            }
+            if (e.key === 'Enter' && acState.selectedIndex >= 0) {
+                e.preventDefault();
+                selectAutocompleteItem(acState.selectedIndex);
+                return;
+            }
+            if (e.key === 'Escape') {
+                hideAutocomplete();
+                return;
+            }
+        }
+
+        // Global shortcuts: Cmd+K / Ctrl+K / '/' to focus search
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            const searchEl = document.getElementById('search-input');
+            if (searchEl) { searchEl.focus(); searchEl.select(); }
+            return;
+        }
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+            e.preventDefault();
+            const searchEl = document.getElementById('search-input');
+            if (searchEl) { searchEl.focus(); searchEl.select(); }
+            return;
+        }
+        if (e.key === 'Escape') {
+            hideAutocomplete();
+            closeExpertPanel();
+            closeGraphragPanel();
+            closeStatsModal();
+            const ef = document.getElementById('edge-filter-popover');
+            if (ef) ef.classList.remove('open');
+        }
+    });
+
+    document.addEventListener('mousedown', (e) => {
+        const acItem = e.target.closest('.autocomplete-item');
+        if (acItem) {
+            e.preventDefault();
+            selectAutocompleteItem(parseInt(acItem.getAttribute('data-ac-index'), 10));
+            return;
+        }
+        if (!e.target.closest('#autocomplete-menu') && e.target !== acState.activeInput) {
+            hideAutocomplete();
+        }
+    });
+
+    // --- FLOATING CANVAS TOOLBAR & EDGE FILTERS --- //
+    window.zoomGraph = function(factor) {
+        if (!cy) return;
+        const nextZoom = Math.min(Math.max(cy.zoom() * factor, 0.15), 4);
+        cy.animate({ zoom: { level: nextZoom, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: 180 });
+    };
+
+    window.fitGraph = function() {
+        if (!cy) return;
+        const visible = cy.elements().not('.hidden-element');
+        cy.animate({ fit: { eles: visible.length > 0 ? visible : cy.elements(), padding: 50 } }, { duration: 350 });
+    };
+
+    window.clearGraphHighlights = function() {
+        if (!cy) return;
+        hiddenEdgeLabels.clear();
+        cy.batch(() => {
+            cy.elements().removeClass('hidden-element path-highlight muted hover-highlight');
+        });
+        refreshEdgeFilterChips();
+        fitGraph();
+        showToast('Cleared highlights & edge filters');
+    };
+
+    function applyEdgeVisibility() {
+        if (!cy) return;
+        cy.batch(() => {
+            cy.edges().forEach(edge => {
+                const lbl = edge.data('label') || 'OTHER';
+                if (hiddenEdgeLabels.has(lbl)) {
+                    edge.addClass('hidden-element');
+                } else {
+                    edge.removeClass('hidden-element');
+                }
+            });
+        });
+        const btn = document.getElementById('edge-filter-btn');
+        if (btn) {
+            btn.classList.toggle('active', hiddenEdgeLabels.size > 0);
+            btn.textContent = hiddenEdgeLabels.size > 0 ? `Edges (${hiddenEdgeLabels.size} hidden)` : 'Edges';
+        }
+    }
+
+    function refreshEdgeFilterChips() {
+        const container = document.getElementById('edge-chip-list');
+        if (!container || !cy) return;
+        const counts = new Map();
+        cy.edges().forEach(edge => {
+            const lbl = edge.data('label') || 'OTHER';
+            counts.set(lbl, (counts.get(lbl) || 0) + 1);
+        });
+        if (counts.size === 0) {
+            container.innerHTML = '<span style="font-size:12px; color:var(--text-secondary);">No edges on canvas yet.</span>';
+            return;
+        }
+        const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+        container.innerHTML = sorted.map(([lbl, count]) => {
+            const isHidden = hiddenEdgeLabels.has(lbl);
+            return `<button type="button" class="edge-chip ${isHidden ? 'dimmed' : 'active'}" data-edge-filter="${escapeHtml(lbl)}">${escapeHtml(lbl)} (${count})</button>`;
+        }).join('');
+    }
+
+    window.toggleEdgeFilterPopover = function() {
+        const pop = document.getElementById('edge-filter-popover');
+        if (!pop) return;
+        refreshEdgeFilterChips();
+        pop.classList.toggle('open');
+    };
+
+    window.resetEdgeFilters = function() {
+        hiddenEdgeLabels.clear();
+        applyEdgeVisibility();
+        refreshEdgeFilterChips();
+    };
+
+    window.exportGraphPng = function() {
+        if (!cy) return;
+        const pngDataUrl = cy.png({ bg: '#f5f5f7', full: true, scale: 2 });
+        const link = document.createElement('a');
+        link.href = pngDataUrl;
+        link.download = `opencyc-graph-${Date.now()}.png`;
+        link.click();
+        showToast('Exported graph PNG snapshot');
+    };
+
+    window.exportGraphJson = function() {
+        if (!cy) return;
+        const visibleNodes = cy.nodes().not('.hidden-element').map(n => n.data());
+        const visibleEdges = cy.edges().not('.hidden-element').map(e => e.data());
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), nodes: visibleNodes, edges: visibleEdges }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `opencyc-subgraph-${Date.now()}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Exported ${visibleNodes.length} nodes & ${visibleEdges.length} edges`);
+    };
+
+    // --- HEALTH & ONTOLOGY STATS MODAL --- //
+    async function refreshHealthStatus() {
+        const dot = document.getElementById('health-dot');
+        const label = document.getElementById('health-label');
+        if (!dot || !label) return;
+        try {
+            const res = await fetch('api/health');
+            const data = await res.json();
+            if (res.ok && data.status === 'ok') {
+                dot.className = 'status-dot ok';
+                label.textContent = `Live · ${data.latencyMs}ms`;
+            } else {
+                dot.className = 'status-dot error';
+                label.textContent = 'Offline';
+            }
+        } catch (e) {
+            dot.className = 'status-dot error';
+            label.textContent = 'Offline';
+        }
+    }
+
+    window.openStatsModal = async function() {
+        const modal = document.getElementById('stats-modal');
+        const body = document.getElementById('stats-modal-body');
+        if (!modal || !body) return;
+        modal.classList.add('open');
+        body.innerHTML = '<div class="empty-state">Loading live Neo4j ontology metrics...</div>';
+        try {
+            const [healthRes, statsRes] = await Promise.all([fetch('api/health'), fetch('api/stats')]);
+            const health = await healthRes.json();
+            const stats = await statsRes.json();
+            if (!statsRes.ok) throw new Error(stats.error || 'Failed to load stats');
+
+            const relRows = (stats.topRelationshipTypes || []).map(r => `
+                <tr><th>${escapeHtml(r.type)}</th><td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600;">${escapeHtml(r.count.toLocaleString())}</td></tr>
+            `).join('');
+
+            body.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Neo4j Status</div>
+                        <div class="stat-tile-value" style="font-size:16px; color:${health.status === 'ok' ? 'var(--success-color)' : 'var(--danger-color)'};">${health.status === 'ok' ? 'Connected' : 'Disconnected'} (${escapeHtml(health.latencyMs)}ms)</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Total Concepts</div>
+                        <div class="stat-tile-value">${escapeHtml((stats.conceptCount || 0).toLocaleString())}</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Relationships</div>
+                        <div class="stat-tile-value">${escapeHtml((stats.relationshipCount || 0).toLocaleString())}</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Vector Embedded</div>
+                        <div class="stat-tile-value">${escapeHtml(stats.embeddingCoveragePct)}%</div>
+                        <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, Number(stats.embeddingCoveragePct) || 0)}%;"></div></div>
+                    </div>
+                </div>
+                <div class="detail-card" style="padding: 12px 16px;">
+                    <div class="control-label" style="margin-bottom: 8px;">Top Relationship Types</div>
+                    <table class="props-table">${relRows || '<tr><td colspan="2">No relationships found.</td></tr>'}</table>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+                    <a href="api/openapi.json" target="_blank" rel="noopener noreferrer" class="wiki-link">View OpenAPI 3.1 Spec ↗</a>
+                    <button type="button" class="secondary" style="flex:0 0 auto; padding:6px 12px; font-size:12px;" onclick="openStatsModal()">Refresh</button>
+                </div>
+            `;
+        } catch (err) {
+            body.innerHTML = `<div style="color:var(--danger-color); font-size:13px;">Unable to load ontology statistics: ${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    window.closeStatsModal = function() {
+        const modal = document.getElementById('stats-modal');
+        if (modal) modal.classList.remove('open');
+    };
 
     function showLoader(show) { document.getElementById('loader').style.display = show ? 'block' : 'none'; }
     function handleKeyPress(e) { if (e.key === 'Enter') searchConcept(); }
@@ -392,6 +1548,10 @@ SOFTWARE.
     }
 
     function initCytoscape(elements) {
+        if (cy) {
+            cy.destroy();
+            cy = null;
+        }
         cy = cytoscape({
             container: document.getElementById('cy'),
             elements: elements,
@@ -399,46 +1559,46 @@ SOFTWARE.
                 {
                     selector: 'node',
                     style: {
-                        'shape': 'ellipse', 'background-color': 'var(--node-bg)',
+                        'shape': 'ellipse', 'background-color': '#007aff',
                         'width': 'mapData(weight, 1, 30, 25, 60)', 'height': 'mapData(weight, 1, 30, 25, 60)',
-                        'label': 'data(label)', 'font-family': 'Inter', 'font-size': '11px', 'font-weight': '600',
-                        'color': '#f8fafc', 'text-valign': 'bottom', 'text-margin-y': '8px',
+                        'label': 'data(label)', 'font-family': '-apple-system, BlinkMacSystemFont, Inter, sans-serif', 'font-size': '11px', 'font-weight': '600',
+                        'color': '#1d1d1f', 'text-valign': 'bottom', 'text-margin-y': '8px',
                         'text-wrap': 'ellipsis', 'text-max-width': '140px',
-                        'text-background-opacity': 1, 'text-background-color': 'rgba(15, 23, 42, 0.7)',
+                        'text-background-opacity': 0.9, 'text-background-color': '#ffffff',
                         'text-background-padding': '4px', 'text-background-shape': 'roundrectangle',
-                        'border-width': '2px', 'border-color': 'rgba(255,255,255,0.1)',
-                        'shadow-blur': 15, 'shadow-color': '#000', 'shadow-opacity': 0.5, 'shadow-offset-y': 4,
+                        'border-width': '2.5px', 'border-color': '#ffffff',
+                        'shadow-blur': 12, 'shadow-color': '#000000', 'shadow-opacity': 0.14, 'shadow-offset-y': 3,
                         'transition-property': 'background-color, opacity, border-color, width, height', 'transition-duration': '0.2s'
                     }
                 },
                 {
                     selector: 'edge',
                     style: {
-                        'width': 1.5, 'line-color': 'var(--edge-color)', 'curve-style': 'unbundled-bezier',
+                        'width': 1.5, 'line-color': '#c7c7cc', 'curve-style': 'unbundled-bezier',
                         'control-point-distances': 20, 'control-point-weights': 0.5,
-                        'target-arrow-shape': 'triangle', 'target-arrow-color': 'var(--edge-color)',
-                        'label': 'data(label)', 'font-family': 'Inter', 'font-size': '9px', 'color': '#94a3b8',
-                        'text-background-opacity': 1, 'text-background-color': '#1e293b', 'text-background-padding': '3px',
+                        'target-arrow-shape': 'triangle', 'target-arrow-color': '#aeaeb2',
+                        'label': 'data(label)', 'font-family': '-apple-system, BlinkMacSystemFont, Inter, sans-serif', 'font-size': '9px', 'color': '#6e6e73',
+                        'text-background-opacity': 0.92, 'text-background-color': '#f5f5f7', 'text-background-padding': '3px',
                         'text-background-shape': 'roundrectangle', 'edge-text-rotation': 'autorotate',
                         'transition-property': 'opacity, line-color, target-arrow-color, width', 'transition-duration': '0.2s',
-                        'opacity': 0.5, 'text-opacity': 0.7
+                        'opacity': 0.72, 'text-opacity': 0.85
                     }
                 },
-                { selector: 'node:selected', style: { 'border-color': '#38bdf8', 'border-width': '4px', 'shadow-color': '#38bdf8', 'shadow-blur': 25, 'shadow-opacity': 0.8, 'opacity': 1 } },
-                { selector: 'edge:selected', style: { 'line-color': '#38bdf8', 'target-arrow-color': '#38bdf8', 'width': 2.5, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
-                { selector: 'node.muted', style: { 'opacity': 0.15, 'shadow-opacity': 0 } },
-                { selector: 'edge.muted', style: { 'opacity': 0.05, 'text-opacity': 0 } },
-                { selector: 'edge.hover-highlight', style: { 'line-color': '#818cf8', 'target-arrow-color': '#818cf8', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 100 } },
+                { selector: 'node:selected', style: { 'border-color': '#007aff', 'border-width': '4px', 'shadow-color': '#007aff', 'shadow-blur': 20, 'shadow-opacity': 0.35, 'opacity': 1 } },
+                { selector: 'edge:selected', style: { 'line-color': '#007aff', 'target-arrow-color': '#007aff', 'width': 2.5, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
+                { selector: 'node.muted', style: { 'opacity': 0.18, 'shadow-opacity': 0 } },
+                { selector: 'edge.muted', style: { 'opacity': 0.08, 'text-opacity': 0 } },
+                { selector: 'edge.hover-highlight', style: { 'line-color': '#007aff', 'target-arrow-color': '#007aff', 'width': 2.5, 'opacity': 1, 'text-opacity': 1, 'z-index': 100 } },
                 { selector: '.hidden-element', style: { 'display': 'none' } },
-                { selector: 'node.path-highlight', style: { 'border-width': '4px', 'border-color': '#10b981', 'shadow-color': '#10b981', 'shadow-blur': 25, 'shadow-opacity': 0.8, 'opacity': 1 } },
-                { selector: 'edge.path-highlight', style: { 'line-color': '#10b981', 'target-arrow-color': '#10b981', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
+                { selector: 'node.path-highlight', style: { 'border-width': '4px', 'border-color': '#248a3d', 'shadow-color': '#34c759', 'shadow-blur': 20, 'shadow-opacity': 0.4, 'opacity': 1 } },
+                { selector: 'edge.path-highlight', style: { 'line-color': '#248a3d', 'target-arrow-color': '#248a3d', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
                 { selector: 'node[bg]', style: { 'background-image': 'data(bg)', 'background-fit': 'cover', 'background-image-opacity': 1 } },
-                { selector: 'node.heatmap-mode', style: { 'background-color': 'mapData(weight, 1, 30, #3b82f6, #ef4444)', 'background-image-opacity': 0.1, 'border-color': '#fff' } }
+                { selector: 'node.heatmap-mode', style: { 'background-color': 'mapData(weight, 1, 30, #007aff, #ff3b30)', 'background-image-opacity': 0.12, 'border-color': '#ffffff' } }
             ],
-            layout: getLayoutConfig()
+            layout: { name: 'null' }
         });
 
-        cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        updateNodeWeights();
         cy.layout(getLayoutConfig()).run();
 
         cy.on('mouseover', 'node', function(e) {
@@ -472,6 +1632,12 @@ SOFTWARE.
             }
 
             if (target.isNode()) {
+                // Shift+click sets comparison target without replacing the active source concept
+                if (evt.originalEvent && evt.originalEvent.shiftKey && activeConcept && target.id() !== activeConcept) {
+                    window.setProofTarget(target.id());
+                    return;
+                }
+
                 cy.elements().removeClass('hidden-element');
                 const neighborhood = target.neighborhood().add(target);
                 cy.elements().not(neighborhood).addClass('hidden-element');
@@ -481,6 +1647,7 @@ SOFTWARE.
                 const rawProps = target.data('properties') || {};
 
                 activeConcept = target.id();
+                syncUrlState({ concept: activeConcept });
                 document.getElementById('selected-concept-name').textContent = name;
                 infControls.style.display = 'block';
                 infEmpty.style.display = 'none';
@@ -495,29 +1662,26 @@ SOFTWARE.
 
                 let rowsHtml = '';
                 Object.entries(rawProps).forEach(([key, val]) => {
-                    if (key === 'guid' || key === 'name' || key === 'embedding') return;
-                    let displayVal = val;
+                    if (key === 'guid' || key === 'name' || key === 'embedding' || key === 'lowercase_name') return;
+                    let displayVal = '';
                     if (Array.isArray(val)) {
-                        displayVal = val.map(v => `<span class="array-badge">${v}</span>`).join(' ');
+                        displayVal = val.map(v => `<span class="array-badge">${escapeHtml(v)}</span>`).join(' ');
                     } else if (typeof val === 'string') {
                         if (key === 'comment') {
-                            displayVal = displayVal.replace(/#\$([a-zA-Z0-9_-]+)/g, (match, nodeName) => {
-                                return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${nodeName}')">${match}</a>`;
-                            });
-                            displayVal = displayVal.replace(/(https?:\/\/[^\s]+)/g, (url) => {
-                                if (url.includes('opencyc.org') || url.includes('cyc.com')) {
-                                    const id = url.split('/').pop().replace('>', '').replace('<', '');
-                                    return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${id}')">Pull Node: ${id}</a>`;
-                                }
-                                return `<a href="${url}" target="_blank" class="wiki-link">External Link ↗</a>`;
-                            });
+                            displayVal = formatCommentHtml(val);
+                        } else if (key === 'wiki_url' && val.includes('|')) {
+                            displayVal = val.split('|').map(v => renderExternalLink(v.trim())).join(' ');
                         } else if (val.includes('|')) {
-                            displayVal = val.split('|').map(v => `<span class="array-badge">${v.trim()}</span>`).join(' ');
-                        } else if (val.startsWith('http')) {
-                            displayVal = `<a href="${val}" target="_blank" class="wiki-link">External Link ↗</a>`;
+                            displayVal = val.split('|').map(v => `<span class="array-badge">${escapeHtml(v.trim())}</span>`).join(' ');
+                        } else if (sanitizeExternalUrl(val)) {
+                            displayVal = renderExternalLink(val);
+                        } else {
+                            displayVal = escapeHtml(val);
                         }
+                    } else {
+                        displayVal = escapeHtml(val);
                     }
-                    const prettyKey = key.replace(/_/g, ' ');
+                    const prettyKey = escapeHtml(key.replace(/_/g, ' '));
                     rowsHtml += `<tr><th>${prettyKey}</th><td>${displayVal}</td></tr>`;
                 });
 
@@ -525,12 +1689,18 @@ SOFTWARE.
 
                 contentContainer.innerHTML = `
                     <div class="detail-card">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                             <div>
                                 <span class="badge">Concept Node</span>
-                                <div class="concept-title">${name}</div>
+                                <div class="concept-title">${escapeHtml(name)}</div>
                             </div>
-                            <button onclick="hideNode('${target.id()}')" style="background:var(--bg-secondary); border:1px solid rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; font-size:10px; color:#ef4444; cursor:pointer;" title="Hide from Graph">Hide 👁️‍🗨️</button>
+                            <button type="button" class="hide-node-btn" data-hide-node="${escapeHtml(target.id())}" title="Hide from Graph">Hide</button>
+                        </div>
+                        <div class="node-actions-row">
+                            <input type="text" id="node-edge-filter" placeholder="Edge filter (e.g. SUBCLASSOF)" style="flex:1 1 130px; padding:5px 9px; font-size:11px; border-radius:8px;">
+                            <button type="button" class="node-action-btn" data-expand-more="${escapeHtml(target.id())}" title="Expand next batch of neighbors">Expand +</button>
+                            <button type="button" class="node-action-btn" data-set-target="${escapeHtml(target.id())}" title="Use as Targeted Analysis target">Set Target</button>
+                            <button type="button" class="node-action-btn" data-copy-link="${escapeHtml(target.id())}" title="Copy shareable URL">Share</button>
                         </div>
                     </div>
                     <div class="detail-card" style="padding: 10px 20px;">
@@ -553,13 +1723,13 @@ SOFTWARE.
                 infResults.innerHTML = '';
 
                 contentContainer.innerHTML = `
-                    <div class="detail-card" style="background: rgba(0,0,0,0.1);">
+                    <div class="detail-card">
                         <span class="badge edge">Relationship</span>
-                        <div class="concept-title" style="font-size:16px;">${edgeLabel}</div>
+                        <div class="concept-title" style="font-size:16px;">${escapeHtml(edgeLabel)}</div>
                     </div>
                     <div class="detail-card" style="font-size: 13px;">
-                        <div style="margin-bottom:12px; color:var(--text-secondary);"><strong>From:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${sourceNode}</span></div>
-                        <div style="color:var(--text-secondary);"><strong>To:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${targetNode}</span></div>
+                        <div style="margin-bottom:12px; color:var(--text-secondary);"><strong>From:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${escapeHtml(sourceNode)}</span></div>
+                        <div style="color:var(--text-secondary);"><strong>To:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${escapeHtml(targetNode)}</span></div>
                     </div>
                 `;
             }
@@ -596,38 +1766,98 @@ SOFTWARE.
         return '🧩';
     }
 
-    async function applyNodeImages() {
-        const nodes = cy.nodes();
-        for (let i = 0; i < nodes.length; i++) {
-            const node = nodes[i];
-            if (node.data('hasImageProcessed')) continue;
-            node.data('hasImageProcessed', true);
-
-            const props = node.data('properties') || {};
-            const name = node.data('label') || node.id();
-            
-            let bgUrl = null;
-            if (props.wiki_url) {
-                try {
-                    const title = props.wiki_url.split('/').pop();
-                    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.thumbnail && data.thumbnail.source) {
-                            bgUrl = data.thumbnail.source;
-                        }
-                    }
-                } catch(e) {}
-            }
-            
-            if (!bgUrl) {
-                let emoji = getConceptEmoji(name);
-                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b" /><text x="50" y="68" font-size="55" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
-                bgUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-            }
-            
-            node.data('bg', bgUrl);
+    function getEmojiSvgUrl(name) {
+        const emoji = getConceptEmoji(name);
+        if (!emojiSvgCache.has(emoji)) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f2f2f7" /><text x="50" y="68" font-size="54" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
+            emojiSvgCache.set(emoji, 'data:image/svg+xml;utf8,' + encodeURIComponent(svg));
         }
+        return emojiSvgCache.get(emoji);
+    }
+
+    async function fetchWikiThumbnail(rawWikiUrl) {
+        const firstUrl = String(rawWikiUrl).split('|')[0].trim();
+        const safeUrl = sanitizeExternalUrl(firstUrl);
+        if (!safeUrl) return null;
+
+        let parsed;
+        try {
+            parsed = new URL(safeUrl);
+        } catch (e) {
+            return null;
+        }
+        if (!parsed.hostname.endsWith('.wikipedia.org')) return null;
+
+        const cacheKey = `${parsed.hostname}${parsed.pathname}`;
+        if (wikiThumbnailCache.has(cacheKey)) {
+            return wikiThumbnailCache.get(cacheKey);
+        }
+
+        const slug = parsed.pathname.split('/').filter(Boolean).pop();
+        if (!slug) {
+            wikiThumbnailCache.set(cacheKey, null);
+            return null;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        try {
+            const apiUrl = `https://${parsed.hostname}/api/rest_v1/page/summary/${encodeURIComponent(decodeURIComponent(slug))}`;
+            const res = await fetch(apiUrl, { signal: controller.signal });
+            if (res.ok) {
+                const data = await res.json();
+                const thumb = data.thumbnail && sanitizeExternalUrl(data.thumbnail.source);
+                wikiThumbnailCache.set(cacheKey, thumb || null);
+                return thumb || null;
+            }
+        } catch (e) {
+            // Ignore transient Wikipedia fetch failures/timeouts
+        } finally {
+            clearTimeout(timeoutId);
+        }
+
+        wikiThumbnailCache.set(cacheKey, null);
+        return null;
+    }
+
+    async function applyNodeImages() {
+        if (!cy) return;
+        const wikiJobs = [];
+
+        cy.batch(() => {
+            cy.nodes().forEach(node => {
+                if (node.data('hasImageProcessed')) return;
+                node.data('hasImageProcessed', true);
+
+                const props = node.data('properties') || {};
+                const name = node.data('label') || node.id();
+                // Immediately paint cached emoji fallback so UI feels instant
+                node.data('bg', getEmojiSvgUrl(name));
+                if (props.wiki_url) {
+                    wikiJobs.push({ node, wikiUrl: props.wiki_url });
+                }
+            });
+        });
+
+        if (wikiJobs.length === 0) return;
+
+        // Bounded parallel fetching (concurrency = 6) eliminates sequential waterfall
+        const CONCURRENCY = 6;
+        let cursor = 0;
+        const worker = async () => {
+            while (cursor < wikiJobs.length) {
+                const idx = cursor++;
+                const { node, wikiUrl } = wikiJobs[idx];
+                const thumbUrl = await fetchWikiThumbnail(wikiUrl);
+                if (thumbUrl && !node.removed()) {
+                    node.data('bg', thumbUrl);
+                }
+            }
+        };
+
+        await Promise.all(
+            Array.from({ length: Math.min(CONCURRENCY, wikiJobs.length) }, () => worker())
+        );
     }
 
     async function loadInitialGraph() {
@@ -636,7 +1866,9 @@ SOFTWARE.
             currentSearchTerm = '';
             currentSearchSkip = 0;
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skip: 0, limit: SEARCH_LIMIT }) });
-            initCytoscape(await response.json());
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (Array.isArray(data)) initCytoscape(data);
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
@@ -650,10 +1882,16 @@ SOFTWARE.
         try {
             const limit = useVector ? 10 : SEARCH_LIMIT;
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit }) });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
-            cy.remove(cy.elements());
-            cy.add(data);
-            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            if (!Array.isArray(data)) return;
+            cy.batch(() => {
+                cy.remove(cy.elements());
+                cy.add(data);
+            });
+            hiddenEdgeLabels.clear();
+            updateNodeWeights();
+            refreshEdgeFilterChips();
             cy.layout(getLayoutConfig()).run();
             applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
@@ -662,27 +1900,45 @@ SOFTWARE.
     async function loadMoreNodes() {
         if (!currentSearchTerm) return;
         const useVector = document.getElementById('search-semantic-toggle').checked;
-        currentSearchSkip += SEARCH_LIMIT;
+        const limit = useVector ? 10 : SEARCH_LIMIT;
+        currentSearchSkip += limit;
         showLoader(true);
         try {
-            const limit = useVector ? 10 : SEARCH_LIMIT;
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit }) });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
+            if (!Array.isArray(data) || data.length === 0) return;
             cy.add(data);
-            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            updateNodeWeights();
+            applyEdgeVisibility();
+            refreshEdgeFilterChips();
             cy.layout(getLayoutConfig()).run();
             applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
-    async function expandNode(name) {
+    async function expandNode(name, options = {}) {
         showLoader(true);
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, skip: 0, limit: SEARCH_LIMIT }) });
-            cy.add(await response.json());
-            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            const payload = {
+                name: name,
+                skip: options.skip || 0,
+                limit: options.limit || SEARCH_LIMIT
+            };
+            if (options.edgeTypes && options.edgeTypes.length > 0) {
+                payload.edgeTypes = options.edgeTypes;
+            }
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (!Array.isArray(data) || data.length === 0) return 0;
+            const beforeCount = cy.elements().length;
+            cy.add(data);
+            const addedCount = cy.elements().length - beforeCount;
+            updateNodeWeights();
+            refreshEdgeFilterChips();
             
-            return new Promise(resolve => {
+            await new Promise(resolve => {
                 const layout = cy.layout(getLayoutConfig());
                 layout.on('layoutstop', () => {
                     applyNodeImages();
@@ -690,7 +1946,8 @@ SOFTWARE.
                 });
                 layout.run();
             });
-        } catch (e) { console.error(e); } finally { showLoader(false); }
+            return addedCount;
+        } catch (e) { console.error(e); return 0; } finally { showLoader(false); }
     }
 
     window.triggerNodeSearch = function(e, nodeName) {
@@ -748,7 +2005,7 @@ SOFTWARE.
                 }
                 resultsDiv.innerHTML = list.map(item => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color);">
-                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${item.name}')">${getConceptEmoji(item.name)} ${item.name}</a>
+                        ${renderNodeLink(item.name, `${getConceptEmoji(item.name)} ${item.name}`)}
                     </div>
                 `).join('');
             } else if (type === 'inheritance') {
@@ -759,13 +2016,13 @@ SOFTWARE.
                 }
                 resultsDiv.innerHTML = props.map(p => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); font-size: 11px;">
-                        <strong style="color:var(--accent-primary)">${p.property}</strong>: <span style="color:var(--text-primary)">${p.value}</span> <br>
-                        <span style="color:var(--text-secondary)">Inherited from: <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${p.inheritedFrom}')" style="font-size:10px; padding:2px 4px; border:none; background:none;">${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}</a></span>
+                        <strong style="color:var(--accent-primary)">${escapeHtml(p.property)}</strong>: <span style="color:var(--text-primary)">${escapeHtml(p.value)}</span> <br>
+                        <span style="color:var(--text-secondary)">Inherited from: ${renderNodeLink(p.inheritedFrom, `${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}`, 'font-size:10px; padding:2px 4px; border:none; background:none;')}</span>
                     </div>
                 `).join('');
             }
         } catch (e) {
-            resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running inference.</div>';
+            resultsDiv.innerHTML = '<div style="color: var(--danger-color);">Error running inference.</div>';
         }
     }
 
@@ -780,15 +2037,15 @@ SOFTWARE.
             if (data.results && data.results.length > 0) {
                 resultsDiv.innerHTML = data.results.map(r => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${r.name}')">${getConceptEmoji(r.name)} ${r.name}</a>
-                        <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(r.score * 100).toFixed(1)}% match</span>
+                        ${renderNodeLink(r.name, `${getConceptEmoji(r.name)} ${r.name}`)}
+                        <span style="color: var(--success-color); font-size: 11px; font-weight: 600; background: var(--success-bg); padding: 2px 7px; border-radius: 6px;">${(Number(r.score) * 100).toFixed(1)}% match</span>
                     </div>
                 `).join('');
             } else {
-                resultsDiv.innerHTML = `<div style="color: var(--text-secondary);">${data.error || "No similar concepts found."}</div>`;
+                resultsDiv.innerHTML = `<div style="color: var(--text-secondary);">${escapeHtml(data.error || 'No similar concepts found.')}</div>`;
             }
         } catch (e) {
-            resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running vector search.</div>';
+            resultsDiv.innerHTML = '<div style="color: var(--danger-color);">Error running vector search.</div>';
         }
     }
 
@@ -801,49 +2058,53 @@ SOFTWARE.
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
         
         try {
-            const url = 'api/inference/' + type + '?source=' + encodeURIComponent(activeConcept) + '&target=' + encodeURIComponent(target);
+            const url = 'api/inference/' + encodeURIComponent(type) + '?source=' + encodeURIComponent(activeConcept) + '&target=' + encodeURIComponent(target);
             const response = await fetch(url);
             const data = await response.json();
             
             if (type === 'explain') {
                 if (data.inference) {
                     const pathsHtml = data.paths.map(p => {
-                        const formatted = p.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').split('--[').join('</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').split(']').join(']</em>');
+                        const safePath = escapeHtml(p);
+                        const formatted = safePath
+                            .split('--&gt;').join('<br><span style="color:var(--text-tertiary); font-size:15px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">')
+                            .split('--[').join('</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[')
+                            .split(']').join(']</em>');
                         return `<div style="margin-bottom: 12px;"><strong>${formatted}</strong></div>`;
-                    }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
+                    }).join('<hr style="border: 0; border-top: 1px dashed var(--accent-border); margin: 12px 0;">');
 
-                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${data.steps}</div></div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--accent-soft); padding: 12px; border-radius: 10px; border: 1px solid var(--accent-border);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${escapeHtml(data.steps)}</div></div>`;
                     highlightPathInGraph(data.pathNodes);
                 } else {
-                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${data.message || 'No path found.'}</div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--danger-bg); color: var(--danger-color); padding: 12px; border-radius: 10px; border: 1px solid var(--danger-border); text-align: center; font-size: 13px;">${escapeHtml(data.message || 'No path found.')}</div>`;
                 }
             } else if (type === 'lca') {
                 if (data.lca) {
-                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
+                    resultsDiv.innerHTML = `<div style="background: var(--accent-soft); padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--accent-border);">
                         <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Lowest Common Ancestor</div>
-                        <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${data.lca}</div>
-                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${data.distance} hops</div>
+                        <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${escapeHtml(data.lca)}</div>
+                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${escapeHtml(data.distance)} hops</div>
                     </div>`;
                     highlightPathInGraph(data.pathNodes);
                 } else {
-                    resultsDiv.innerHTML = `<div style="color: var(--text-secondary); text-align: center;">${data.message || 'No LCA found.'}</div>`;
+                    resultsDiv.innerHTML = `<div style="color: var(--text-secondary); text-align: center;">${escapeHtml(data.message || 'No LCA found.')}</div>`;
                 }
             } else if (type === 'contradiction') {
                 if (data.contradiction) {
-                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;"><strong>CONTRADICTION DETECTED!</strong><br><span style="color:var(--text-secondary); font-size:11px;">${data.message}</span></div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--danger-bg); color: var(--danger-color); padding: 12px; border-radius: 10px; border: 1px solid var(--danger-border); text-align: center; font-size: 13px;"><strong>CONTRADICTION DETECTED!</strong><br><span style="color:var(--text-secondary); font-size:11px;">${escapeHtml(data.message)}</span></div>`;
                 } else {
-                    resultsDiv.innerHTML = `<div style="background: rgba(34, 197, 94, 0.1); color: #22c55e; padding: 12px; border-radius: 8px; border: 1px solid rgba(34, 197, 94, 0.2); text-align: center; font-size: 13px;"><strong>Logically Safe</strong><br><span style="color:var(--text-secondary); font-size:11px;">No explicit disjoint contradictions found.</span></div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--success-bg); color: var(--success-color); padding: 12px; border-radius: 10px; border: 1px solid var(--success-border); text-align: center; font-size: 13px;"><strong>Logically Safe</strong><br><span style="color:var(--text-secondary); font-size:11px;">No explicit disjoint contradictions found.</span></div>`;
                 }
             } else if (type === 'similarity') {
-                const pct = (data.similarity * 100).toFixed(1);
-                resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
+                const pct = (Number(data.similarity || 0) * 100).toFixed(1);
+                resultsDiv.innerHTML = `<div style="background: var(--accent-soft); padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--accent-border);">
                     <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Jaccard Similarity</div>
-                    <div style="font-size: 24px; margin-top: 8px; color: var(--text-primary); font-weight: 700;">${pct}%</div>
+                    <div style="font-size: 24px; margin-top: 8px; color: var(--text-primary); font-weight: 700;">${escapeHtml(pct)}%</div>
                 </div>`;
             }
         } catch (error) {
-            console.error("UI Proof Error:", error);
-            resultsDiv.innerHTML = `<div style="color: #ef4444; padding: 8px;">Error computing proof: ${error.message}</div>`;
+            console.error('UI Proof Error:', error);
+            resultsDiv.innerHTML = `<div style="color: var(--danger-color); padding: 8px;">Error computing proof: ${escapeHtml(error.message)}</div>`;
         }
     }
 
@@ -870,7 +2131,7 @@ SOFTWARE.
 
     async function executeExpertInference() {
         const outBox = document.getElementById('expert-results-container');
-        outBox.innerHTML = '<span style="color: #fbbf24;">Executing Cypher query on Neo4j cluster...</span>';
+        outBox.innerHTML = '<span style="color: var(--warning-color); font-weight: 600;">Executing Cypher query on Neo4j cluster...</span>';
 
         const payload = {
             source: activeConcept,
@@ -882,24 +2143,24 @@ SOFTWARE.
         };
 
         if (['proof', 'lca', 'contradiction', 'similarity'].includes(payload.mode) && !payload.target) {
-            outBox.innerHTML = '<span style="color: #ef4444;">Error: This mode requires a Target Node.</span>';
+            outBox.innerHTML = '<span style="color: var(--danger-color); font-weight: 600;">Error: This mode requires a Target Node.</span>';
             return;
         }
 
         try {
             if (['lca', 'contradiction', 'similarity'].includes(payload.mode)) {
-                const url = 'api/inference/' + payload.mode + '?source=' + encodeURIComponent(payload.source) + '&target=' + encodeURIComponent(payload.target);
+                const url = 'api/inference/' + encodeURIComponent(payload.mode) + '?source=' + encodeURIComponent(payload.source) + '&target=' + encodeURIComponent(payload.target);
                 const response = await fetch(url);
                 const data = await response.json();
                 let outputHtml = '';
                 if (payload.mode === 'lca') {
-                    if (data.lca) outputHtml = `<span style="color: #4ade80;">Lowest Common Ancestor Found!</span>\n<span style="color: #94a3b8;">LCA: ${data.lca}</span>\n<span style="color: #94a3b8;">Distance: ${data.distance} hops</span>`;
-                    else outputHtml = `<span style="color: #ef4444;">${data.message || 'No LCA found.'}</span>`;
+                    if (data.lca) outputHtml = `<span style="color: var(--success-color); font-weight: 600;">Lowest Common Ancestor Found!</span>\n<span style="color: var(--text-secondary);">LCA: ${escapeHtml(data.lca)}</span>\n<span style="color: var(--text-secondary);">Distance: ${escapeHtml(data.distance)} hops</span>`;
+                    else outputHtml = `<span style="color: var(--danger-color);">${escapeHtml(data.message || data.error || 'No LCA found.')}</span>`;
                 } else if (payload.mode === 'contradiction') {
-                    if (data.contradiction) outputHtml = `<span style="color: #ef4444;">CONTRADICTION DETECTED!</span>\n<span style="color: #94a3b8;">${data.message}</span>`;
-                    else outputHtml = `<span style="color: #4ade80;">Logically Safe: No disjoint contradictions found.</span>`;
+                    if (data.contradiction) outputHtml = `<span style="color: var(--danger-color); font-weight: 600;">CONTRADICTION DETECTED!</span>\n<span style="color: var(--text-secondary);">${escapeHtml(data.message)}</span>`;
+                    else outputHtml = `<span style="color: var(--success-color); font-weight: 600;">Logically Safe: No disjoint contradictions found.</span>`;
                 } else if (payload.mode === 'similarity') {
-                    outputHtml = `<span style="color: #4ade80;">Jaccard Similarity Score</span>\n<span style="color: #94a3b8;">${(data.similarity * 100).toFixed(1)}%</span>`;
+                    outputHtml = `<span style="color: var(--success-color); font-weight: 600;">Jaccard Similarity Score</span>\n<span style="color: var(--text-secondary);">${escapeHtml((Number(data.similarity || 0) * 100).toFixed(1))}%</span>`;
                 }
                 outBox.innerHTML = outputHtml;
                 return;
@@ -913,27 +2174,27 @@ SOFTWARE.
             const data = await response.json();
 
             if (!data.success) {
-                outBox.innerHTML = `<span style="color: #ef4444;">${data.message || data.error}</span>`;
+                outBox.innerHTML = `<span style="color: var(--danger-color);">${escapeHtml(data.message || data.error || 'Inference failed.')}</span>`;
                 return;
             }
 
             let outputHtml = '';
             if (data.type === 'proof') {
-                outputHtml += `<span style="color: #4ade80;">Success: Optimal Paths Found</span>\n\n`;
+                outputHtml += `<span style="color: var(--success-color); font-weight: 600;">Success: Optimal Paths Found</span>\n\n`;
                 data.proofs.forEach((p, idx) => {
-                    const formattedPath = p.proof.split('--[').join('\n  └─[').split(']-->').join(']─→ ');
-                    outputHtml += `<span style="color: #94a3b8;">Path ${idx + 1} (${p.steps} degrees):\n${formattedPath}</span>\n\n`;
+                    const formattedPath = escapeHtml(p.proof).split('--[').join('\n  └─[').split(']--&gt;').join(']─→ ');
+                    outputHtml += `<span style="color: var(--text-secondary);">Path ${idx + 1} (${escapeHtml(p.steps)} degrees):\n${formattedPath}</span>\n\n`;
                 });
             } else {
-                outputHtml += `<span style="color: #4ade80;">Success: Traversal Complete</span>\n`;
-                outputHtml += `<span style="color: #94a3b8;">Nodes Found: ${data.count}</span>\n\n`;
-                outputHtml += data.nodesFound.join('\n');
+                outputHtml += `<span style="color: var(--success-color); font-weight: 600;">Success: Traversal Complete</span>\n`;
+                outputHtml += `<span style="color: var(--text-secondary);">Nodes Found: ${escapeHtml(data.count)}</span>\n\n`;
+                outputHtml += data.nodesFound.map(n => escapeHtml(n)).join('\n');
             }
 
             outBox.innerHTML = outputHtml;
 
         } catch (error) {
-            outBox.innerHTML = `<span style="color: #ef4444;">HTTP Post Error: ${error.message}</span>`;
+            outBox.innerHTML = `<span style="color: var(--danger-color);">HTTP Post Error: ${escapeHtml(error.message)}</span>`;
         }
     }
 
@@ -961,10 +2222,10 @@ SOFTWARE.
                 </div>
             `;
         } else if (action === 'subgraph') {
-            const defaultId = activeConcept || "Animal";
+            const defaultId = escapeHtml(activeConcept || 'Animal');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group" style="flex:2;"><label>Target Entity ID</label><input type="text" id="gr-entity" value="${defaultId}"></div>
+                    <div class="form-group" style="flex:2;"><label>Target Entity ID</label><input type="text" id="gr-entity" data-autocomplete="concept" autocomplete="off" value="${defaultId}"></div>
                     <div class="form-group" style="flex:1;"><label>Depth (Hops)</label><input type="number" id="gr-depth" value="1" min="1" max="2"></div>
                 </div>
                 <div class="form-row" style="margin-top:8px;">
@@ -972,42 +2233,53 @@ SOFTWARE.
                     <div class="form-group"><label>Exclude Edges (comma sep)</label><input type="text" id="gr-exclude" placeholder="e.g. CONCEPT_IN_SYSTEM"></div>
                 </div>
             `;
-        } else if (action === 'connect') {
-            const defaultSource = activeConcept || "Dog";
+        } else if (action === 'connect' || action === 'reason') {
+            const defaultSource = escapeHtml(activeConcept || 'Dog');
+            const defaultTarget = escapeHtml(document.getElementById('proof-target').value.trim() || 'Cat');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group"><label>Entity A</label><input type="text" id="gr-ent1" value="${defaultSource}"></div>
-                    <div class="form-group"><label>Entity B</label><input type="text" id="gr-ent2" value="Cat"></div>
+                    <div class="form-group"><label>Entity A</label><input type="text" id="gr-ent1" data-autocomplete="concept" autocomplete="off" value="${defaultSource}"></div>
+                    <div class="form-group"><label>Entity B</label><input type="text" id="gr-ent2" data-autocomplete="concept" autocomplete="off" value="${defaultTarget}"></div>
                 </div>
             `;
         } else if (action === 'hybrid_search') {
-            const defaultConstraint = activeConcept || "Animal";
+            const defaultConstraint = escapeHtml(activeConcept || 'Animal');
             container.innerHTML = `
                 <div class="form-row">
                     <div class="form-group" style="flex:2;"><label>Vector Search Term</label><input type="text" id="gr-hybrid-term" value="Wild canine"></div>
-                    <div class="form-group" style="flex:2;"><label>Logic Constraint (Ancestor Node)</label><input type="text" id="gr-hybrid-node" value="${defaultConstraint}"></div>
+                    <div class="form-group" style="flex:2;"><label>Logic Constraint (Ancestor Node)</label><input type="text" id="gr-hybrid-node" data-autocomplete="concept" autocomplete="off" value="${defaultConstraint}"></div>
                 </div>
             `;
         } else if (action === 'implicit_edges') {
-            const defaultConcept = activeConcept || "Dog";
+            const defaultConcept = escapeHtml(activeConcept || 'Dog');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-implicit-concept" value="${defaultConcept}"></div>
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-implicit-concept" data-autocomplete="concept" autocomplete="off" value="${defaultConcept}"></div>
                 </div>
             `;
         } else if (action === 'non_monotonic') {
-            const defaultConcept = activeConcept || "Penguin";
+            const defaultConcept = escapeHtml(activeConcept || 'Penguin');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-non-concept" value="${defaultConcept}"></div>
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-non-concept" data-autocomplete="concept" autocomplete="off" value="${defaultConcept}"></div>
                 </div>
             `;
         }
     };
+    window.visualizeGraphragResult = async function() {
+        if (!lastGraphragNodes || lastGraphragNodes.length === 0) return;
+        closeGraphragPanel();
+        await highlightPathInGraph(lastGraphragNodes);
+        showToast(`Visualized ${lastGraphragNodes.length} concepts from GraphRAG`);
+    };
+
     window.executeGraphrag = async function() {
         const action = document.getElementById('graphrag-action').value;
         const outBox = document.getElementById('graphrag-results-container');
-        outBox.innerHTML = 'Transmitting POST /api/agent/graphrag...';
+        const vizBtn = document.getElementById('graphrag-visualize-btn');
+        if (vizBtn) vizBtn.style.display = 'none';
+        lastGraphragNodes = [];
+        outBox.textContent = 'Transmitting POST /api/agent/graphrag...';
 
         let params = {};
         if (action === 'qa_context') {
@@ -1018,12 +2290,12 @@ SOFTWARE.
             params.threshold = parseFloat(document.getElementById('gr-threshold').value);
         } else if (action === 'subgraph') {
             params.entityId = document.getElementById('gr-entity').value;
-            params.depth = parseInt(document.getElementById('gr-depth').value);
+            params.depth = parseInt(document.getElementById('gr-depth').value, 10);
             const inc = document.getElementById('gr-include').value.trim();
             const exc = document.getElementById('gr-exclude').value.trim();
-            if (inc) params.includeEdges = inc.split(',').map(s=>s.trim());
-            if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim());
-        } else if (action === 'connect') {
+            if (inc) params.includeEdges = inc.split(',').map(s=>s.trim()).filter(Boolean);
+            if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim()).filter(Boolean);
+        } else if (action === 'connect' || action === 'reason') {
             params.entities = [document.getElementById('gr-ent1').value, document.getElementById('gr-ent2').value];
         } else if (action === 'hybrid_search') {
             params.searchTerm = document.getElementById('gr-hybrid-term').value;
@@ -1043,34 +2315,62 @@ SOFTWARE.
             const text = await response.text();
             try {
                 const data = JSON.parse(text);
-                outBox.innerHTML = JSON.stringify(data, null, 2);
+                outBox.textContent = JSON.stringify(data, null, 2);
+                if (Array.isArray(data.graphNodes) && data.graphNodes.length > 0) {
+                    lastGraphragNodes = data.graphNodes;
+                    if (vizBtn) vizBtn.style.display = 'inline-block';
+                }
             } catch (err) {
-                outBox.innerHTML = '<span style="color: #ef4444;">Server returned invalid JSON (HTTP ' + response.status + '). Raw response:<br><br>' + text.replace(/</g, '&lt;') + '</span>';
+                outBox.innerHTML = '<span style="color: var(--danger-color);">Server returned invalid JSON (HTTP ' + escapeHtml(response.status) + '). Raw response:<br><br>' + escapeHtml(text) + '</span>';
             }
         } catch (e) {
-            outBox.innerHTML = '<span style="color: #ef4444;">Error calling GraphRAG API: ' + e.message + '</span>';
+            outBox.innerHTML = '<span style="color: var(--danger-color);">Error calling GraphRAG API: ' + escapeHtml(e.message) + '</span>';
         }
     };
 
-    window.onload = () => {
-        loadInitialGraph();
-        cy.resize();
+    window.onload = async () => {
+        refreshHealthStatus();
+        const urlParams = new URLSearchParams(window.location.search);
+        const deepConcept = urlParams.get('concept');
+        const deepSource = urlParams.get('source');
+        const deepTarget = urlParams.get('target');
+        const deepMode = urlParams.get('mode');
+
+        await loadInitialGraph();
+        if (cy) {
+            cy.resize();
+            refreshEdgeFilterChips();
+        }
+
+        if (deepSource && deepTarget) {
+            await window.handleNodeClick(deepSource);
+            const proofInput = document.getElementById('proof-target');
+            if (proofInput) proofInput.value = deepTarget;
+            if (['explain', 'lca', 'contradiction', 'similarity'].includes(deepMode)) {
+                explainRelationship(deepMode);
+            }
+        } else if (deepConcept) {
+            await window.handleNodeClick(deepConcept);
+        }
     };
 
     let heatmapEnabled = false;
     window.toggleHeatmap = function() {
+        if (!cy) return;
         heatmapEnabled = !heatmapEnabled;
         const btn = document.getElementById('layout-heatmap-btn');
         if (heatmapEnabled) {
             btn.classList.add('active');
             // Calculate local degree for heatmap
             const maxDegree = cy.nodes().max(n => n.degree(false)).value || 30;
-            cy.nodes().forEach(node => {
-                node.data('weight', node.degree(false));
+            cy.batch(() => {
+                cy.nodes().forEach(node => {
+                    node.data('weight', node.degree(false));
+                });
             });
             cy.style().selector('node.heatmap-mode').style({
-                'background-color': `mapData(weight, 1, ${Math.max(10, maxDegree)}, #3b82f6, #ef4444)`,
-                'background-image-opacity': 0.15
+                'background-color': `mapData(weight, 1, ${Math.max(10, maxDegree)}, #007aff, #ff3b30)`,
+                'background-image-opacity': 0.12
             }).update();
             cy.nodes().addClass('heatmap-mode');
         } else {
@@ -1099,35 +2399,40 @@ SOFTWARE.
             if (existingNode.length === 0) {
                 try {
                     const res = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nodeName, skip: 0, limit: 1 }) });
-                    cy.add(await res.json());
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) cy.add(data);
+                    }
                 } catch(e) {}
             }
         });
         
         await Promise.all(fetchPromises);
         
-        cy.elements().removeClass('path-highlight');
-        cy.elements().addClass('hidden-element'); // Hide everything else
-        
-        // Highlight nodes and connecting edges
-        pathNodes.forEach(nodeName => {
-            const node = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
-            if (node.length > 0) {
-                node.removeClass('hidden-element');
-                node.addClass('path-highlight');
-                
-                node.connectedEdges().forEach(edge => {
-                    const src = edge.source().id();
-                    const tgt = edge.target().id();
-                    if (pathNodes.includes(src) && pathNodes.includes(tgt)) {
-                        edge.removeClass('hidden-element');
-                        edge.addClass('path-highlight');
-                    }
-                });
-            }
+        cy.batch(() => {
+            cy.elements().removeClass('path-highlight');
+            cy.elements().addClass('hidden-element'); // Hide everything else
+            
+            // Highlight nodes and connecting edges
+            pathNodes.forEach(nodeName => {
+                const node = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+                if (node.length > 0) {
+                    node.removeClass('hidden-element');
+                    node.addClass('path-highlight');
+                    
+                    node.connectedEdges().forEach(edge => {
+                        const src = edge.source().id();
+                        const tgt = edge.target().id();
+                        if (pathNodes.includes(src) && pathNodes.includes(tgt)) {
+                            edge.removeClass('hidden-element');
+                            edge.addClass('path-highlight');
+                        }
+                    });
+                }
+            });
         });
         
-        cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        updateNodeWeights();
         cy.layout(getLayoutConfig()).run();
         applyNodeImages();
         
