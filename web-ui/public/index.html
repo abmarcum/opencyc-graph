@@ -34,98 +34,453 @@ SOFTWARE.
 
     <style>
         :root {
-            --bg-main: #0f172a;
-            --bg-card: rgba(30, 41, 59, 0.85);
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --accent-primary: #818cf8;
-            --accent-hover: #6366f1;
-            --border-color: rgba(51, 65, 85, 0.6);
-            --node-bg: #818cf8;
-            --edge-color: #475569;
+            --bg-main: #f5f5f7;
+            --bg-surface: #ffffff;
+            --bg-secondary: #f2f2f7;
+            --bg-card: rgba(255, 255, 255, 0.82);
+            --bg-elevated: rgba(255, 255, 255, 0.94);
+            --text-primary: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --text-tertiary: #8e8e93;
+            --accent-primary: #007aff;
+            --accent-hover: #0062cc;
+            --accent-soft: rgba(0, 122, 255, 0.10);
+            --accent-border: rgba(0, 122, 255, 0.22);
+            --success-color: #248a3d;
+            --success-bg: rgba(52, 199, 89, 0.12);
+            --success-border: rgba(52, 199, 89, 0.28);
+            --danger-color: #d70015;
+            --danger-bg: rgba(255, 59, 48, 0.10);
+            --danger-border: rgba(255, 59, 48, 0.24);
+            --warning-color: #b25000;
+            --border-color: rgba(60, 60, 67, 0.12);
+            --border-strong: rgba(60, 60, 67, 0.20);
+            --node-bg: #007aff;
+            --edge-color: #aeaeb2;
+            --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+            --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        
+
         /* Default Desktop Layout */
-        body { font-family: 'Inter', sans-serif; color: var(--text-primary); background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+        body {
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            color: var(--text-primary);
+            background: var(--bg-main);
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
 
-        .sidebar { width: 400px; background: var(--bg-card); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: 4px 0 24px rgba(0,0,0,0.5); z-index: 10; flex-shrink: 0; }
-        .sidebar-header { padding: 24px; border-bottom: 1px solid var(--border-color); }
-        .sidebar-header h1 { font-size: 19px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
-        .sidebar-header p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+        .sidebar {
+            width: 390px;
+            background: var(--bg-card);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 1px 0 24px rgba(0, 0, 0, 0.04);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+        .sidebar-header {
+            padding: 22px 24px 18px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sidebar-header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.025em;
+        }
+        .sidebar-header p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            font-weight: 400;
+        }
 
-        .control-section { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--border-color); }
-        .control-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); font-weight: 700; }
+        .control-section {
+            padding: 18px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .control-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
 
-        input, select { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; background: #0f172a; color: var(--text-primary); transition: all 0.2s; font-family: 'Inter', sans-serif;}
-        input:focus, select:focus { outline: none; border-color: var(--accent-primary); background: #1e293b; box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.1); }
-        input::placeholder { color: #64748b; }
+        input, select {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+            font-family: var(--font-sans);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            background: var(--bg-surface);
+            box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.20);
+        }
+        input::placeholder { color: var(--text-tertiary); }
+        input[type="checkbox"], input[type="range"] {
+            accent-color: var(--accent-primary);
+            box-shadow: none;
+        }
 
         .btn-group { display: flex; gap: 8px; }
-        button { flex: 1; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
-        button.primary { background: var(--accent-primary); color: white; }
-        button.primary:hover { background: var(--accent-hover); box-shadow: 0 4px 12px rgba(129, 140, 248, 0.2); }
-        button.secondary { background: #1e293b; color: var(--text-secondary); border: 1px solid var(--border-color); }
-        button.secondary:hover { background: #334155; color: var(--text-primary); }
+        button {
+            flex: 1;
+            padding: 9px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            cursor: pointer;
+            border: none;
+            font-family: var(--font-sans);
+            transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease, border-color 0.16s ease;
+        }
+        button:active { transform: scale(0.985); }
+        button.primary {
+            background: var(--accent-primary);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 122, 255, 0.22);
+        }
+        button.primary:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 3px 10px rgba(0, 122, 255, 0.28);
+        }
+        button.secondary {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        button.secondary:hover {
+            background: var(--bg-secondary);
+            border-color: rgba(60, 60, 67, 0.28);
+        }
+        button.btn-danger {
+            background: #ff3b30;
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(255, 59, 48, 0.22);
+        }
+        button.btn-danger:hover {
+            background: var(--danger-color);
+            box-shadow: 0 3px 10px rgba(215, 0, 21, 0.24);
+        }
+        button.btn-success {
+            background: var(--success-color);
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(36, 138, 61, 0.22);
+        }
+        button.btn-success:hover {
+            background: #1d7232;
+            box-shadow: 0 3px 10px rgba(36, 138, 61, 0.26);
+        }
 
-        .toggle-group { display: flex; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid var(--border-color); }
-        .toggle-btn { flex: 1; padding: 8px; font-size: 12px; font-weight: 600; color: var(--text-secondary); border-radius: 6px; text-align: center; cursor: pointer; transition: all 0.2s; }
-        .toggle-btn.active { background: #334155; color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        /* macOS / iOS Segmented Control */
+        .toggle-group {
+            display: flex;
+            background: rgba(118, 118, 128, 0.12);
+            padding: 3px;
+            border-radius: 10px;
+            gap: 2px;
+        }
+        .toggle-btn {
+            flex: 1;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-radius: 7.5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            user-select: none;
+        }
+        .toggle-btn:hover:not(.active) { color: var(--text-primary); }
+        .toggle-btn.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+        }
 
-        .inspector-panel { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; background: rgba(0,0,0,0.2); }
-        .detail-card { background: #1e293b; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .badge { background: rgba(129, 140, 248, 0.15); color: var(--accent-primary); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 12px; display: inline-block; }
-        .badge.edge { background: #334155; color: var(--text-secondary); }
-        .concept-title { font-size: 18px; font-weight: 700; color: var(--text-primary); line-height: 1.4; word-break: break-word; }
+        .inspector-panel {
+            flex: 1;
+            padding: 20px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: rgba(242, 242, 247, 0.65);
+        }
+        .detail-card {
+            background: var(--bg-surface);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.025);
+        }
+        .badge {
+            background: var(--accent-soft);
+            color: var(--accent-primary);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        .badge.edge {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+        }
+        .concept-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            line-height: 1.35;
+            word-break: break-word;
+        }
 
-        .array-badge { display: inline-block; background: #334155; color: #cbd5e1; padding: 3px 8px; border-radius: 6px; font-size: 11px; margin: 2px; border: 1px solid #475569; }
+        .array-badge {
+            display: inline-block;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 3px 9px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 500;
+            margin: 2px;
+            border: 1px solid var(--border-color);
+        }
 
-        .wiki-link { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-primary); text-decoration: none; font-weight: 500; cursor: pointer;}
+        .wiki-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--accent-primary);
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+        }
         .wiki-link:hover { text-decoration: underline; }
 
         .node-link {
-            display: inline-flex; align-items: center; gap: 4px;
-            color: var(--accent-primary); background: rgba(129, 140, 248, 0.1);
-            text-decoration: none; font-weight: 600; cursor: pointer;
-            padding: 2px 8px; border-radius: 6px; margin: 0 2px;
-            border: 1px solid rgba(129, 140, 248, 0.2); transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--accent-primary);
+            background: var(--accent-soft);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 8px;
+            border-radius: 7px;
+            margin: 0 2px;
+            border: 1px solid var(--accent-border);
+            transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
         }
-        .node-link:hover { background: var(--accent-primary); color: #ffffff; }
+        .node-link:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .sub-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--bg-secondary);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .hide-node-btn {
+            flex: 0 0 auto;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--danger-color);
+            cursor: pointer;
+        }
+        .hide-node-btn:hover {
+            background: rgba(255, 59, 48, 0.18);
+        }
 
         .props-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .props-table th { text-align: left; padding: 10px 8px 10px 0; color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border-color); width: 35%; vertical-align: top; text-transform: capitalize; }
-        .props-table td { padding: 10px 0 10px 8px; color: var(--text-primary); border-bottom: 1px solid var(--border-color); word-break: break-word; line-height: 1.5; }
+        .props-table th {
+            text-align: left;
+            padding: 10px 8px 10px 0;
+            color: var(--text-secondary);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border-color);
+            width: 35%;
+            vertical-align: top;
+            text-transform: capitalize;
+        }
+        .props-table td {
+            padding: 10px 0 10px 8px;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+            word-break: break-word;
+            line-height: 1.5;
+        }
         .props-table tr:last-child th, .props-table tr:last-child td { border-bottom: none; }
 
-        .empty-state { color: var(--text-secondary); font-size: 13px; text-align: center; margin-top: 20px; margin-bottom: 20px; line-height: 1.6; }
+        .empty-state {
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-align: center;
+            margin-top: 20px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
 
-        .main-content { flex: 1; position: relative; height: 100%; min-width: 0; }
-        #cy { 
-            width: 100%; height: 100%; 
-            background-image: radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px); 
+        .main-content { flex: 1; position: relative; height: 100%; min-width: 0; background: var(--bg-main); }
+        #cy {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-main);
+            background-image: radial-gradient(rgba(60, 60, 67, 0.12) 1px, transparent 1px);
             background-size: 24px 24px;
         }
-        .loader { position: absolute; top: 24px; right: 24px; background: rgba(15, 23, 42, 0.8); color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); display: none; z-index: 20; }
-        
-        #inference-results::-webkit-scrollbar { width: 6px; }
-        #inference-results::-webkit-scrollbar-track { background: transparent; }
-        #inference-results::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        .loader {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 9px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: saturate(180%) blur(16px);
+            -webkit-backdrop-filter: saturate(180%) blur(16px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+            display: none;
+            z-index: 20;
+        }
 
-        /* EXPERT MODAL CSS */
-        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        /* Subtle macOS-style scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(60, 60, 67, 0.20); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(60, 60, 67, 0.34); }
+
+        /* EXPERT & SANDBOX MODALS (macOS Sheet Style) */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.26);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
         .modal-overlay.open { opacity: 1; pointer-events: all; }
-        .modal-content { background: #1e293b; border-radius: 16px; width: 600px; max-width: 90vw; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3); transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-        .modal-overlay.open .modal-content { transform: translateY(0); }
-        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
-        .modal-header h2 { font-size: 18px; font-weight: 700; color: var(--text-primary); }
-        .close-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px; border-radius: 4px; }
-        .close-btn:hover { background: #334155; color: var(--text-primary); }
-        .modal-body { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
-        .form-row { display: flex; gap: 16px; }
-        .form-group { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .modal-content {
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(24px);
+            -webkit-backdrop-filter: saturate(180%) blur(24px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 18px;
+            width: 600px;
+            max-width: 90vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.16), 0 4px 16px rgba(0, 0, 0, 0.06);
+            transform: translateY(16px) scale(0.98);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal-overlay.open .modal-content { transform: translateY(0) scale(1); }
+        .modal-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h2 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+        .close-btn {
+            flex: 0 0 auto;
+            background: rgba(118, 118, 128, 0.10);
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-btn:hover {
+            background: rgba(118, 118, 128, 0.18);
+            color: var(--text-primary);
+        }
+        .modal-body { padding: 22px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+        .form-row { display: flex; gap: 14px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; gap: 6px; }
         .form-group label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-        .expert-results { background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 12px; padding: 16px; border-radius: 8px; min-height: 120px; max-height: 250px; overflow-y: auto; white-space: pre-wrap; line-height: 1.5; border: 1px solid var(--border-color); }
+        .expert-results {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            min-height: 120px;
+            max-height: 260px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.55;
+            border: 1px solid var(--border-color);
+        }
+        .graphrag-results {
+            background: #f3faf5;
+            color: #164e27;
+            border: 1px solid var(--success-border);
+            min-height: 150px;
+        }
 
         /* RESPONSIVE DESIGN FOR MOBILE */
         @media (max-width: 768px) {
@@ -133,24 +488,25 @@ SOFTWARE.
                 flex-direction: column;
                 height: auto;
                 min-height: 100vh;
-                overflow-y: auto; /* allow native page scrolling */
+                overflow-y: auto;
             }
             .main-content {
                 width: 100%;
-                height: 50vh; /* graph gets top half of viewport */
+                height: 50vh;
                 min-height: 350px;
                 order: 1;
-                flex: none; /* prevent flex shrinkage */
+                flex: none;
             }
             .sidebar {
                 width: 100%;
-                height: auto; /* let sidebar expand naturally */
+                height: auto;
                 order: 2;
                 border-right: none;
                 border-top: 1px solid var(--border-color);
+                box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.04);
             }
             .inspector-panel {
-                overflow-y: visible; /* let it flow into the document instead of its own scroll box */
+                overflow-y: visible;
             }
             .form-row {
                 flex-direction: column;
@@ -220,23 +576,23 @@ SOFTWARE.
                     <button class="secondary" onclick="setHighlight(this); runVectorSimilar()" style="font-size: 11px; padding: 6px; margin-top: 4px;">Find Semantically Similar (k-NN)</button>
                 </div>
                 
-                <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
-                    <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Targeted Analysis</span>
+                <div class="sub-panel">
+                    <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Targeted Analysis</span>
                     <input type="text" id="proof-target" placeholder="Target concept (e.g., Animal)" style="padding: 8px 12px; font-size: 13px;">
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('explain')" style="font-size: 11px; padding: 6px;">Prove (Paths)</button>
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('lca')" style="font-size: 11px; padding: 6px;">Find LCA</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('explain')" style="font-size: 11px; padding: 7px;">Prove (Paths)</button>
+                        <button class="primary" onclick="setHighlight(this); explainRelationship('lca')" style="font-size: 11px; padding: 7px;">Find LCA</button>
                     </div>
                     <div style="display: flex; gap: 8px;">
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('contradiction')" style="font-size: 11px; padding: 6px; background: #b91c1c;">Contradiction</button>
-                        <button class="primary" onclick="setHighlight(this); explainRelationship('similarity')" style="font-size: 11px; padding: 6px; background: #059669;">Jaccard Score</button>
+                        <button class="btn-danger" onclick="setHighlight(this); explainRelationship('contradiction')" style="font-size: 11px; padding: 7px;">Contradiction</button>
+                        <button class="btn-success" onclick="setHighlight(this); explainRelationship('similarity')" style="font-size: 11px; padding: 7px;">Jaccard Score</button>
                     </div>
                 </div>
 
                 <!-- EXPERT ENGINE TRIGGER -->
-                <div style="text-align: center; margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-                    <a href="javascript:void(0)" class="wiki-link" onclick="openExpertPanel()" style="font-size: 11px;">⚙️ Open Expert Inference Engine ↗</a>
-                    <a href="javascript:void(0)" class="wiki-link" onclick="openGraphragPanel()" style="font-size: 11px; color: #10b981;">🤖 Open GraphRAG API Sandbox ↗</a>
+                <div style="text-align: center; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center;">
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openExpertPanel()" style="font-size: 12px;">⚙️ Open Expert Inference Engine ↗</a>
+                    <a href="javascript:void(0)" class="wiki-link" onclick="openGraphragPanel()" style="font-size: 12px; color: var(--success-color);">🤖 Open GraphRAG API Sandbox ↗</a>
                 </div>
             </div>
 
@@ -247,7 +603,7 @@ SOFTWARE.
             <span class="control-label">Property Inspector</span>
             <div id="inspector-content">
                 <div class="empty-state">
-                    <svg style="width:48px;height:48px;color:#cbd5e1;margin-bottom:12px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><br>
+                    <svg style="width:44px;height:44px;color:var(--text-tertiary);margin-bottom:10px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><br>
                     Select any node or relationship edge to view its data.<br>
                     <strong style="color:var(--text-primary); margin-top:8px; display:block;">Double-click</strong> a node to expand its connections.
                 </div>
@@ -266,14 +622,14 @@ SOFTWARE.
             <div class="modal-header">
                 <h2>Expert Inference Engine</h2>
                 <button class="close-btn" onclick="closeExpertPanel()">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
             <div class="modal-body">
                 <div class="form-row">
                     <div class="form-group">
                         <label>Active Source Node</label>
-                        <input type="text" id="expert-source" readonly style="background: #eef2ff; color: var(--accent-hover); font-weight: 600;">
+                        <input type="text" id="expert-source" readonly style="background: var(--accent-soft); color: var(--accent-primary); border-color: var(--accent-border); font-weight: 600;">
                     </div>
                     <div class="form-group">
                         <label>Target Node (For Proofs)</label>
@@ -331,7 +687,7 @@ SOFTWARE.
             <div class="modal-header">
                 <h2>GraphRAG API Sandbox</h2>
                 <button class="close-btn" onclick="closeGraphragPanel()">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
             <div class="modal-body">
@@ -350,17 +706,17 @@ SOFTWARE.
                     </div>
                 </div>
 
-                <div id="graphrag-params-container" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1); margin-bottom: 12px;">
+                <div id="graphrag-params-container" class="sub-panel" style="margin-bottom: 4px;">
                     <!-- Filled by JS -->
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
-                    <button class="primary" style="background: #059669; padding: 10px 24px;" onclick="window.executeGraphrag()">Send POST Request</button>
+                <div style="display: flex; justify-content: flex-end;">
+                    <button class="btn-success" style="flex: 0 1 auto; padding: 10px 24px;" onclick="window.executeGraphrag()">Send POST Request</button>
                 </div>
 
                 <div class="form-group">
                     <label>JSON Response Payload</label>
-                    <div id="graphrag-results-container" class="expert-results" style="font-family: monospace; white-space: pre-wrap; font-size: 12px; color: #a7f3d0; background: #064e3b; border: 1px solid #047857; min-height: 150px;">Awaiting request...</div>
+                    <div id="graphrag-results-container" class="expert-results graphrag-results">Awaiting request...</div>
                 </div>
             </div>
         </div>
@@ -495,41 +851,41 @@ SOFTWARE.
                 {
                     selector: 'node',
                     style: {
-                        'shape': 'ellipse', 'background-color': 'var(--node-bg)',
+                        'shape': 'ellipse', 'background-color': '#007aff',
                         'width': 'mapData(weight, 1, 30, 25, 60)', 'height': 'mapData(weight, 1, 30, 25, 60)',
-                        'label': 'data(label)', 'font-family': 'Inter', 'font-size': '11px', 'font-weight': '600',
-                        'color': '#f8fafc', 'text-valign': 'bottom', 'text-margin-y': '8px',
+                        'label': 'data(label)', 'font-family': '-apple-system, BlinkMacSystemFont, Inter, sans-serif', 'font-size': '11px', 'font-weight': '600',
+                        'color': '#1d1d1f', 'text-valign': 'bottom', 'text-margin-y': '8px',
                         'text-wrap': 'ellipsis', 'text-max-width': '140px',
-                        'text-background-opacity': 1, 'text-background-color': 'rgba(15, 23, 42, 0.7)',
+                        'text-background-opacity': 0.9, 'text-background-color': '#ffffff',
                         'text-background-padding': '4px', 'text-background-shape': 'roundrectangle',
-                        'border-width': '2px', 'border-color': 'rgba(255,255,255,0.1)',
-                        'shadow-blur': 15, 'shadow-color': '#000', 'shadow-opacity': 0.5, 'shadow-offset-y': 4,
+                        'border-width': '2.5px', 'border-color': '#ffffff',
+                        'shadow-blur': 12, 'shadow-color': '#000000', 'shadow-opacity': 0.14, 'shadow-offset-y': 3,
                         'transition-property': 'background-color, opacity, border-color, width, height', 'transition-duration': '0.2s'
                     }
                 },
                 {
                     selector: 'edge',
                     style: {
-                        'width': 1.5, 'line-color': 'var(--edge-color)', 'curve-style': 'unbundled-bezier',
+                        'width': 1.5, 'line-color': '#c7c7cc', 'curve-style': 'unbundled-bezier',
                         'control-point-distances': 20, 'control-point-weights': 0.5,
-                        'target-arrow-shape': 'triangle', 'target-arrow-color': 'var(--edge-color)',
-                        'label': 'data(label)', 'font-family': 'Inter', 'font-size': '9px', 'color': '#94a3b8',
-                        'text-background-opacity': 1, 'text-background-color': '#1e293b', 'text-background-padding': '3px',
+                        'target-arrow-shape': 'triangle', 'target-arrow-color': '#aeaeb2',
+                        'label': 'data(label)', 'font-family': '-apple-system, BlinkMacSystemFont, Inter, sans-serif', 'font-size': '9px', 'color': '#6e6e73',
+                        'text-background-opacity': 0.92, 'text-background-color': '#f5f5f7', 'text-background-padding': '3px',
                         'text-background-shape': 'roundrectangle', 'edge-text-rotation': 'autorotate',
                         'transition-property': 'opacity, line-color, target-arrow-color, width', 'transition-duration': '0.2s',
-                        'opacity': 0.5, 'text-opacity': 0.7
+                        'opacity': 0.72, 'text-opacity': 0.85
                     }
                 },
-                { selector: 'node:selected', style: { 'border-color': '#38bdf8', 'border-width': '4px', 'shadow-color': '#38bdf8', 'shadow-blur': 25, 'shadow-opacity': 0.8, 'opacity': 1 } },
-                { selector: 'edge:selected', style: { 'line-color': '#38bdf8', 'target-arrow-color': '#38bdf8', 'width': 2.5, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
-                { selector: 'node.muted', style: { 'opacity': 0.15, 'shadow-opacity': 0 } },
-                { selector: 'edge.muted', style: { 'opacity': 0.05, 'text-opacity': 0 } },
-                { selector: 'edge.hover-highlight', style: { 'line-color': '#818cf8', 'target-arrow-color': '#818cf8', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 100 } },
+                { selector: 'node:selected', style: { 'border-color': '#007aff', 'border-width': '4px', 'shadow-color': '#007aff', 'shadow-blur': 20, 'shadow-opacity': 0.35, 'opacity': 1 } },
+                { selector: 'edge:selected', style: { 'line-color': '#007aff', 'target-arrow-color': '#007aff', 'width': 2.5, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
+                { selector: 'node.muted', style: { 'opacity': 0.18, 'shadow-opacity': 0 } },
+                { selector: 'edge.muted', style: { 'opacity': 0.08, 'text-opacity': 0 } },
+                { selector: 'edge.hover-highlight', style: { 'line-color': '#007aff', 'target-arrow-color': '#007aff', 'width': 2.5, 'opacity': 1, 'text-opacity': 1, 'z-index': 100 } },
                 { selector: '.hidden-element', style: { 'display': 'none' } },
-                { selector: 'node.path-highlight', style: { 'border-width': '4px', 'border-color': '#10b981', 'shadow-color': '#10b981', 'shadow-blur': 25, 'shadow-opacity': 0.8, 'opacity': 1 } },
-                { selector: 'edge.path-highlight', style: { 'line-color': '#10b981', 'target-arrow-color': '#10b981', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
+                { selector: 'node.path-highlight', style: { 'border-width': '4px', 'border-color': '#248a3d', 'shadow-color': '#34c759', 'shadow-blur': 20, 'shadow-opacity': 0.4, 'opacity': 1 } },
+                { selector: 'edge.path-highlight', style: { 'line-color': '#248a3d', 'target-arrow-color': '#248a3d', 'width': 3, 'opacity': 1, 'text-opacity': 1, 'z-index': 99 } },
                 { selector: 'node[bg]', style: { 'background-image': 'data(bg)', 'background-fit': 'cover', 'background-image-opacity': 1 } },
-                { selector: 'node.heatmap-mode', style: { 'background-color': 'mapData(weight, 1, 30, #3b82f6, #ef4444)', 'background-image-opacity': 0.1, 'border-color': '#fff' } }
+                { selector: 'node.heatmap-mode', style: { 'background-color': 'mapData(weight, 1, 30, #007aff, #ff3b30)', 'background-image-opacity': 0.12, 'border-color': '#ffffff' } }
             ],
             layout: { name: 'null' }
         });
@@ -623,7 +979,7 @@ SOFTWARE.
                                 <span class="badge">Concept Node</span>
                                 <div class="concept-title">${escapeHtml(name)}</div>
                             </div>
-                            <button type="button" data-hide-node="${escapeHtml(target.id())}" style="background:var(--bg-secondary); border:1px solid rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; font-size:10px; color:#ef4444; cursor:pointer;" title="Hide from Graph">Hide 👁️‍🗨️</button>
+                            <button type="button" class="hide-node-btn" data-hide-node="${escapeHtml(target.id())}" title="Hide from Graph">Hide</button>
                         </div>
                     </div>
                     <div class="detail-card" style="padding: 10px 20px;">
@@ -646,7 +1002,7 @@ SOFTWARE.
                 infResults.innerHTML = '';
 
                 contentContainer.innerHTML = `
-                    <div class="detail-card" style="background: rgba(0,0,0,0.1);">
+                    <div class="detail-card">
                         <span class="badge edge">Relationship</span>
                         <div class="concept-title" style="font-size:16px;">${escapeHtml(edgeLabel)}</div>
                     </div>
@@ -692,7 +1048,7 @@ SOFTWARE.
     function getEmojiSvgUrl(name) {
         const emoji = getConceptEmoji(name);
         if (!emojiSvgCache.has(emoji)) {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b" /><text x="50" y="68" font-size="55" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f2f2f7" /><text x="50" y="68" font-size="54" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
             emojiSvgCache.set(emoji, 'data:image/svg+xml;utf8,' + encodeURIComponent(svg));
         }
         return emojiSvgCache.get(emoji);
@@ -929,7 +1285,7 @@ SOFTWARE.
                 `).join('');
             }
         } catch (e) {
-            resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running inference.</div>';
+            resultsDiv.innerHTML = '<div style="color: var(--danger-color);">Error running inference.</div>';
         }
     }
 
@@ -945,14 +1301,14 @@ SOFTWARE.
                 resultsDiv.innerHTML = data.results.map(r => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                         ${renderNodeLink(r.name, `${getConceptEmoji(r.name)} ${r.name}`)}
-                        <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(Number(r.score) * 100).toFixed(1)}% match</span>
+                        <span style="color: var(--success-color); font-size: 11px; font-weight: 600; background: var(--success-bg); padding: 2px 7px; border-radius: 6px;">${(Number(r.score) * 100).toFixed(1)}% match</span>
                     </div>
                 `).join('');
             } else {
                 resultsDiv.innerHTML = `<div style="color: var(--text-secondary);">${escapeHtml(data.error || 'No similar concepts found.')}</div>`;
             }
         } catch (e) {
-            resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running vector search.</div>';
+            resultsDiv.innerHTML = '<div style="color: var(--danger-color);">Error running vector search.</div>';
         }
     }
 
@@ -974,20 +1330,20 @@ SOFTWARE.
                     const pathsHtml = data.paths.map(p => {
                         const safePath = escapeHtml(p);
                         const formatted = safePath
-                            .split('--&gt;').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">')
+                            .split('--&gt;').join('<br><span style="color:var(--text-tertiary); font-size:15px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">')
                             .split('--[').join('</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[')
                             .split(']').join(']</em>');
                         return `<div style="margin-bottom: 12px;"><strong>${formatted}</strong></div>`;
-                    }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
+                    }).join('<hr style="border: 0; border-top: 1px dashed var(--accent-border); margin: 12px 0;">');
 
-                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${escapeHtml(data.steps)}</div></div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--accent-soft); padding: 12px; border-radius: 10px; border: 1px solid var(--accent-border);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${escapeHtml(data.steps)}</div></div>`;
                     highlightPathInGraph(data.pathNodes);
                 } else {
-                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${escapeHtml(data.message || 'No path found.')}</div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--danger-bg); color: var(--danger-color); padding: 12px; border-radius: 10px; border: 1px solid var(--danger-border); text-align: center; font-size: 13px;">${escapeHtml(data.message || 'No path found.')}</div>`;
                 }
             } else if (type === 'lca') {
                 if (data.lca) {
-                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
+                    resultsDiv.innerHTML = `<div style="background: var(--accent-soft); padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--accent-border);">
                         <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Lowest Common Ancestor</div>
                         <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${escapeHtml(data.lca)}</div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${escapeHtml(data.distance)} hops</div>
@@ -998,20 +1354,20 @@ SOFTWARE.
                 }
             } else if (type === 'contradiction') {
                 if (data.contradiction) {
-                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;"><strong>CONTRADICTION DETECTED!</strong><br><span style="color:var(--text-secondary); font-size:11px;">${escapeHtml(data.message)}</span></div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--danger-bg); color: var(--danger-color); padding: 12px; border-radius: 10px; border: 1px solid var(--danger-border); text-align: center; font-size: 13px;"><strong>CONTRADICTION DETECTED!</strong><br><span style="color:var(--text-secondary); font-size:11px;">${escapeHtml(data.message)}</span></div>`;
                 } else {
-                    resultsDiv.innerHTML = `<div style="background: rgba(34, 197, 94, 0.1); color: #22c55e; padding: 12px; border-radius: 8px; border: 1px solid rgba(34, 197, 94, 0.2); text-align: center; font-size: 13px;"><strong>Logically Safe</strong><br><span style="color:var(--text-secondary); font-size:11px;">No explicit disjoint contradictions found.</span></div>`;
+                    resultsDiv.innerHTML = `<div style="background: var(--success-bg); color: var(--success-color); padding: 12px; border-radius: 10px; border: 1px solid var(--success-border); text-align: center; font-size: 13px;"><strong>Logically Safe</strong><br><span style="color:var(--text-secondary); font-size:11px;">No explicit disjoint contradictions found.</span></div>`;
                 }
             } else if (type === 'similarity') {
                 const pct = (Number(data.similarity || 0) * 100).toFixed(1);
-                resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
+                resultsDiv.innerHTML = `<div style="background: var(--accent-soft); padding: 12px; border-radius: 10px; text-align: center; border: 1px solid var(--accent-border);">
                     <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Jaccard Similarity</div>
                     <div style="font-size: 24px; margin-top: 8px; color: var(--text-primary); font-weight: 700;">${escapeHtml(pct)}%</div>
                 </div>`;
             }
         } catch (error) {
             console.error('UI Proof Error:', error);
-            resultsDiv.innerHTML = `<div style="color: #ef4444; padding: 8px;">Error computing proof: ${escapeHtml(error.message)}</div>`;
+            resultsDiv.innerHTML = `<div style="color: var(--danger-color); padding: 8px;">Error computing proof: ${escapeHtml(error.message)}</div>`;
         }
     }
 
@@ -1038,7 +1394,7 @@ SOFTWARE.
 
     async function executeExpertInference() {
         const outBox = document.getElementById('expert-results-container');
-        outBox.innerHTML = '<span style="color: #fbbf24;">Executing Cypher query on Neo4j cluster...</span>';
+        outBox.innerHTML = '<span style="color: var(--warning-color); font-weight: 600;">Executing Cypher query on Neo4j cluster...</span>';
 
         const payload = {
             source: activeConcept,
@@ -1050,7 +1406,7 @@ SOFTWARE.
         };
 
         if (['proof', 'lca', 'contradiction', 'similarity'].includes(payload.mode) && !payload.target) {
-            outBox.innerHTML = '<span style="color: #ef4444;">Error: This mode requires a Target Node.</span>';
+            outBox.innerHTML = '<span style="color: var(--danger-color); font-weight: 600;">Error: This mode requires a Target Node.</span>';
             return;
         }
 
@@ -1061,13 +1417,13 @@ SOFTWARE.
                 const data = await response.json();
                 let outputHtml = '';
                 if (payload.mode === 'lca') {
-                    if (data.lca) outputHtml = `<span style="color: #4ade80;">Lowest Common Ancestor Found!</span>\n<span style="color: #94a3b8;">LCA: ${escapeHtml(data.lca)}</span>\n<span style="color: #94a3b8;">Distance: ${escapeHtml(data.distance)} hops</span>`;
-                    else outputHtml = `<span style="color: #ef4444;">${escapeHtml(data.message || data.error || 'No LCA found.')}</span>`;
+                    if (data.lca) outputHtml = `<span style="color: var(--success-color); font-weight: 600;">Lowest Common Ancestor Found!</span>\n<span style="color: var(--text-secondary);">LCA: ${escapeHtml(data.lca)}</span>\n<span style="color: var(--text-secondary);">Distance: ${escapeHtml(data.distance)} hops</span>`;
+                    else outputHtml = `<span style="color: var(--danger-color);">${escapeHtml(data.message || data.error || 'No LCA found.')}</span>`;
                 } else if (payload.mode === 'contradiction') {
-                    if (data.contradiction) outputHtml = `<span style="color: #ef4444;">CONTRADICTION DETECTED!</span>\n<span style="color: #94a3b8;">${escapeHtml(data.message)}</span>`;
-                    else outputHtml = `<span style="color: #4ade80;">Logically Safe: No disjoint contradictions found.</span>`;
+                    if (data.contradiction) outputHtml = `<span style="color: var(--danger-color); font-weight: 600;">CONTRADICTION DETECTED!</span>\n<span style="color: var(--text-secondary);">${escapeHtml(data.message)}</span>`;
+                    else outputHtml = `<span style="color: var(--success-color); font-weight: 600;">Logically Safe: No disjoint contradictions found.</span>`;
                 } else if (payload.mode === 'similarity') {
-                    outputHtml = `<span style="color: #4ade80;">Jaccard Similarity Score</span>\n<span style="color: #94a3b8;">${escapeHtml((Number(data.similarity || 0) * 100).toFixed(1))}%</span>`;
+                    outputHtml = `<span style="color: var(--success-color); font-weight: 600;">Jaccard Similarity Score</span>\n<span style="color: var(--text-secondary);">${escapeHtml((Number(data.similarity || 0) * 100).toFixed(1))}%</span>`;
                 }
                 outBox.innerHTML = outputHtml;
                 return;
@@ -1081,27 +1437,27 @@ SOFTWARE.
             const data = await response.json();
 
             if (!data.success) {
-                outBox.innerHTML = `<span style="color: #ef4444;">${escapeHtml(data.message || data.error || 'Inference failed.')}</span>`;
+                outBox.innerHTML = `<span style="color: var(--danger-color);">${escapeHtml(data.message || data.error || 'Inference failed.')}</span>`;
                 return;
             }
 
             let outputHtml = '';
             if (data.type === 'proof') {
-                outputHtml += `<span style="color: #4ade80;">Success: Optimal Paths Found</span>\n\n`;
+                outputHtml += `<span style="color: var(--success-color); font-weight: 600;">Success: Optimal Paths Found</span>\n\n`;
                 data.proofs.forEach((p, idx) => {
                     const formattedPath = escapeHtml(p.proof).split('--[').join('\n  └─[').split(']--&gt;').join(']─→ ');
-                    outputHtml += `<span style="color: #94a3b8;">Path ${idx + 1} (${escapeHtml(p.steps)} degrees):\n${formattedPath}</span>\n\n`;
+                    outputHtml += `<span style="color: var(--text-secondary);">Path ${idx + 1} (${escapeHtml(p.steps)} degrees):\n${formattedPath}</span>\n\n`;
                 });
             } else {
-                outputHtml += `<span style="color: #4ade80;">Success: Traversal Complete</span>\n`;
-                outputHtml += `<span style="color: #94a3b8;">Nodes Found: ${escapeHtml(data.count)}</span>\n\n`;
+                outputHtml += `<span style="color: var(--success-color); font-weight: 600;">Success: Traversal Complete</span>\n`;
+                outputHtml += `<span style="color: var(--text-secondary);">Nodes Found: ${escapeHtml(data.count)}</span>\n\n`;
                 outputHtml += data.nodesFound.map(n => escapeHtml(n)).join('\n');
             }
 
             outBox.innerHTML = outputHtml;
 
         } catch (error) {
-            outBox.innerHTML = `<span style="color: #ef4444;">HTTP Post Error: ${escapeHtml(error.message)}</span>`;
+            outBox.innerHTML = `<span style="color: var(--danger-color);">HTTP Post Error: ${escapeHtml(error.message)}</span>`;
         }
     }
 
@@ -1213,10 +1569,10 @@ SOFTWARE.
                 const data = JSON.parse(text);
                 outBox.textContent = JSON.stringify(data, null, 2);
             } catch (err) {
-                outBox.innerHTML = '<span style="color: #ef4444;">Server returned invalid JSON (HTTP ' + escapeHtml(response.status) + '). Raw response:<br><br>' + escapeHtml(text) + '</span>';
+                outBox.innerHTML = '<span style="color: var(--danger-color);">Server returned invalid JSON (HTTP ' + escapeHtml(response.status) + '). Raw response:<br><br>' + escapeHtml(text) + '</span>';
             }
         } catch (e) {
-            outBox.innerHTML = '<span style="color: #ef4444;">Error calling GraphRAG API: ' + escapeHtml(e.message) + '</span>';
+            outBox.innerHTML = '<span style="color: var(--danger-color);">Error calling GraphRAG API: ' + escapeHtml(e.message) + '</span>';
         }
     };
 
@@ -1240,8 +1596,8 @@ SOFTWARE.
                 });
             });
             cy.style().selector('node.heatmap-mode').style({
-                'background-color': `mapData(weight, 1, ${Math.max(10, maxDegree)}, #3b82f6, #ef4444)`,
-                'background-image-opacity': 0.15
+                'background-color': `mapData(weight, 1, ${Math.max(10, maxDegree)}, #007aff, #ff3b30)`,
+                'background-image-opacity': 0.12
             }).update();
             cy.nodes().addClass('heatmap-mode');
         } else {
