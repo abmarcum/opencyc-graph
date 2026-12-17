@@ -30,7 +30,7 @@ SOFTWARE.
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <style>
         :root {
@@ -308,8 +308,8 @@ SOFTWARE.
                         <input type="text" id="expert-edges" placeholder="TYPE|SUBCLASSOF|DISJOINTWITH (leave blank for ALL)">
                     </div>
                     <div class="form-group" style="flex: 1;">
-                        <label>Max Hops (Depth): <span id="hop-display">25</span></label>
-                        <input type="range" id="expert-hops" min="1" max="50" value="25" oninput="document.getElementById('hop-display').innerText = this.value">
+                        <label>Max Hops (Depth): <span id="hop-display">4</span></label>
+                        <input type="range" id="expert-hops" min="1" max="10" value="4" oninput="document.getElementById('hop-display').textContent = this.value">
                     </div>
                 </div>
 
@@ -371,6 +371,98 @@ SOFTWARE.
     let activeLayoutMode = 'graph';
     let activeConcept = null;
 
+    const wikiThumbnailCache = new Map();
+    const emojiSvgCache = new Map();
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeExternalUrl(rawUrl) {
+        if (typeof rawUrl !== 'string') return null;
+        try {
+            const parsed = new URL(rawUrl.trim());
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                return parsed.href;
+            }
+        } catch (e) {
+            return null;
+        }
+        return null;
+    }
+
+    function renderNodeLink(nodeName, labelText = nodeName, extraStyle = '') {
+        const styleAttr = extraStyle ? ` style="${extraStyle}"` : '';
+        return `<a href="#" class="node-link" data-node-name="${escapeHtml(nodeName)}"${styleAttr}>${escapeHtml(labelText)}</a>`;
+    }
+
+    function renderExternalLink(rawUrl, label = 'External Link ↗') {
+        const safeHref = sanitizeExternalUrl(rawUrl);
+        if (!safeHref) return escapeHtml(rawUrl);
+        return `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer" class="wiki-link">${escapeHtml(label)}</a>`;
+    }
+
+    function formatCommentHtml(rawComment) {
+        const tokenRegex = /#\$([a-zA-Z0-9_-]+)|(https?:\/\/[^\s<>"]+)/g;
+        let out = '';
+        let lastIndex = 0;
+        let match;
+
+        while ((match = tokenRegex.exec(rawComment)) !== null) {
+            if (match.index > lastIndex) {
+                out += escapeHtml(rawComment.slice(lastIndex, match.index));
+            }
+            if (match[1]) {
+                out += renderNodeLink(match[1], match[0]);
+            } else if (match[2]) {
+                const rawUrl = match[2];
+                const safeHref = sanitizeExternalUrl(rawUrl);
+                if (safeHref && (safeHref.includes('opencyc.org') || safeHref.includes('cyc.com'))) {
+                    const id = safeHref.split('/').pop().replace(/[<>]/g, '');
+                    out += renderNodeLink(id, `Pull Node: ${id}`);
+                } else {
+                    out += renderExternalLink(rawUrl);
+                }
+            }
+            lastIndex = tokenRegex.lastIndex;
+        }
+        if (lastIndex < rawComment.length) {
+            out += escapeHtml(rawComment.slice(lastIndex));
+        }
+        return out;
+    }
+
+    // Delegated click handler avoids inline JS interpolation and handles quotes/special chars safely
+    document.addEventListener('click', (e) => {
+        const nodeLink = e.target.closest('[data-node-name]');
+        if (nodeLink) {
+            e.preventDefault();
+            e.stopPropagation();
+            const nodeName = nodeLink.getAttribute('data-node-name');
+            if (nodeName) window.handleNodeClick(nodeName);
+            return;
+        }
+        const hideBtn = e.target.closest('[data-hide-node]');
+        if (hideBtn) {
+            e.preventDefault();
+            const nodeId = hideBtn.getAttribute('data-hide-node');
+            if (nodeId) window.hideNode(nodeId);
+        }
+    });
+
+    function updateNodeWeights() {
+        if (!cy) return;
+        cy.batch(() => {
+            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        });
+    }
+
     function showLoader(show) { document.getElementById('loader').style.display = show ? 'block' : 'none'; }
     function handleKeyPress(e) { if (e.key === 'Enter') searchConcept(); }
 
@@ -392,6 +484,10 @@ SOFTWARE.
     }
 
     function initCytoscape(elements) {
+        if (cy) {
+            cy.destroy();
+            cy = null;
+        }
         cy = cytoscape({
             container: document.getElementById('cy'),
             elements: elements,
@@ -435,10 +531,10 @@ SOFTWARE.
                 { selector: 'node[bg]', style: { 'background-image': 'data(bg)', 'background-fit': 'cover', 'background-image-opacity': 1 } },
                 { selector: 'node.heatmap-mode', style: { 'background-color': 'mapData(weight, 1, 30, #3b82f6, #ef4444)', 'background-image-opacity': 0.1, 'border-color': '#fff' } }
             ],
-            layout: getLayoutConfig()
+            layout: { name: 'null' }
         });
 
-        cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        updateNodeWeights();
         cy.layout(getLayoutConfig()).run();
 
         cy.on('mouseover', 'node', function(e) {
@@ -495,29 +591,26 @@ SOFTWARE.
 
                 let rowsHtml = '';
                 Object.entries(rawProps).forEach(([key, val]) => {
-                    if (key === 'guid' || key === 'name' || key === 'embedding') return;
-                    let displayVal = val;
+                    if (key === 'guid' || key === 'name' || key === 'embedding' || key === 'lowercase_name') return;
+                    let displayVal = '';
                     if (Array.isArray(val)) {
-                        displayVal = val.map(v => `<span class="array-badge">${v}</span>`).join(' ');
+                        displayVal = val.map(v => `<span class="array-badge">${escapeHtml(v)}</span>`).join(' ');
                     } else if (typeof val === 'string') {
                         if (key === 'comment') {
-                            displayVal = displayVal.replace(/#\$([a-zA-Z0-9_-]+)/g, (match, nodeName) => {
-                                return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${nodeName}')">${match}</a>`;
-                            });
-                            displayVal = displayVal.replace(/(https?:\/\/[^\s]+)/g, (url) => {
-                                if (url.includes('opencyc.org') || url.includes('cyc.com')) {
-                                    const id = url.split('/').pop().replace('>', '').replace('<', '');
-                                    return `<a href="javascript:void(0)" class="node-link" onclick="triggerNodeSearch(event, '${id}')">Pull Node: ${id}</a>`;
-                                }
-                                return `<a href="${url}" target="_blank" class="wiki-link">External Link ↗</a>`;
-                            });
+                            displayVal = formatCommentHtml(val);
+                        } else if (key === 'wiki_url' && val.includes('|')) {
+                            displayVal = val.split('|').map(v => renderExternalLink(v.trim())).join(' ');
                         } else if (val.includes('|')) {
-                            displayVal = val.split('|').map(v => `<span class="array-badge">${v.trim()}</span>`).join(' ');
-                        } else if (val.startsWith('http')) {
-                            displayVal = `<a href="${val}" target="_blank" class="wiki-link">External Link ↗</a>`;
+                            displayVal = val.split('|').map(v => `<span class="array-badge">${escapeHtml(v.trim())}</span>`).join(' ');
+                        } else if (sanitizeExternalUrl(val)) {
+                            displayVal = renderExternalLink(val);
+                        } else {
+                            displayVal = escapeHtml(val);
                         }
+                    } else {
+                        displayVal = escapeHtml(val);
                     }
-                    const prettyKey = key.replace(/_/g, ' ');
+                    const prettyKey = escapeHtml(key.replace(/_/g, ' '));
                     rowsHtml += `<tr><th>${prettyKey}</th><td>${displayVal}</td></tr>`;
                 });
 
@@ -528,9 +621,9 @@ SOFTWARE.
                         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                             <div>
                                 <span class="badge">Concept Node</span>
-                                <div class="concept-title">${name}</div>
+                                <div class="concept-title">${escapeHtml(name)}</div>
                             </div>
-                            <button onclick="hideNode('${target.id()}')" style="background:var(--bg-secondary); border:1px solid rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; font-size:10px; color:#ef4444; cursor:pointer;" title="Hide from Graph">Hide 👁️‍🗨️</button>
+                            <button type="button" data-hide-node="${escapeHtml(target.id())}" style="background:var(--bg-secondary); border:1px solid rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; font-size:10px; color:#ef4444; cursor:pointer;" title="Hide from Graph">Hide 👁️‍🗨️</button>
                         </div>
                     </div>
                     <div class="detail-card" style="padding: 10px 20px;">
@@ -555,11 +648,11 @@ SOFTWARE.
                 contentContainer.innerHTML = `
                     <div class="detail-card" style="background: rgba(0,0,0,0.1);">
                         <span class="badge edge">Relationship</span>
-                        <div class="concept-title" style="font-size:16px;">${edgeLabel}</div>
+                        <div class="concept-title" style="font-size:16px;">${escapeHtml(edgeLabel)}</div>
                     </div>
                     <div class="detail-card" style="font-size: 13px;">
-                        <div style="margin-bottom:12px; color:var(--text-secondary);"><strong>From:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${sourceNode}</span></div>
-                        <div style="color:var(--text-secondary);"><strong>To:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${targetNode}</span></div>
+                        <div style="margin-bottom:12px; color:var(--text-secondary);"><strong>From:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${escapeHtml(sourceNode)}</span></div>
+                        <div style="color:var(--text-secondary);"><strong>To:</strong><br> <span style="color:var(--text-primary); font-weight:600;">${escapeHtml(targetNode)}</span></div>
                     </div>
                 `;
             }
@@ -596,38 +689,98 @@ SOFTWARE.
         return '🧩';
     }
 
-    async function applyNodeImages() {
-        const nodes = cy.nodes();
-        for (let i = 0; i < nodes.length; i++) {
-            const node = nodes[i];
-            if (node.data('hasImageProcessed')) continue;
-            node.data('hasImageProcessed', true);
-
-            const props = node.data('properties') || {};
-            const name = node.data('label') || node.id();
-            
-            let bgUrl = null;
-            if (props.wiki_url) {
-                try {
-                    const title = props.wiki_url.split('/').pop();
-                    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.thumbnail && data.thumbnail.source) {
-                            bgUrl = data.thumbnail.source;
-                        }
-                    }
-                } catch(e) {}
-            }
-            
-            if (!bgUrl) {
-                let emoji = getConceptEmoji(name);
-                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b" /><text x="50" y="68" font-size="55" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
-                bgUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-            }
-            
-            node.data('bg', bgUrl);
+    function getEmojiSvgUrl(name) {
+        const emoji = getConceptEmoji(name);
+        if (!emojiSvgCache.has(emoji)) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b" /><text x="50" y="68" font-size="55" text-anchor="middle" font-family="sans-serif">${emoji}</text></svg>`;
+            emojiSvgCache.set(emoji, 'data:image/svg+xml;utf8,' + encodeURIComponent(svg));
         }
+        return emojiSvgCache.get(emoji);
+    }
+
+    async function fetchWikiThumbnail(rawWikiUrl) {
+        const firstUrl = String(rawWikiUrl).split('|')[0].trim();
+        const safeUrl = sanitizeExternalUrl(firstUrl);
+        if (!safeUrl) return null;
+
+        let parsed;
+        try {
+            parsed = new URL(safeUrl);
+        } catch (e) {
+            return null;
+        }
+        if (!parsed.hostname.endsWith('.wikipedia.org')) return null;
+
+        const cacheKey = `${parsed.hostname}${parsed.pathname}`;
+        if (wikiThumbnailCache.has(cacheKey)) {
+            return wikiThumbnailCache.get(cacheKey);
+        }
+
+        const slug = parsed.pathname.split('/').filter(Boolean).pop();
+        if (!slug) {
+            wikiThumbnailCache.set(cacheKey, null);
+            return null;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        try {
+            const apiUrl = `https://${parsed.hostname}/api/rest_v1/page/summary/${encodeURIComponent(decodeURIComponent(slug))}`;
+            const res = await fetch(apiUrl, { signal: controller.signal });
+            if (res.ok) {
+                const data = await res.json();
+                const thumb = data.thumbnail && sanitizeExternalUrl(data.thumbnail.source);
+                wikiThumbnailCache.set(cacheKey, thumb || null);
+                return thumb || null;
+            }
+        } catch (e) {
+            // Ignore transient Wikipedia fetch failures/timeouts
+        } finally {
+            clearTimeout(timeoutId);
+        }
+
+        wikiThumbnailCache.set(cacheKey, null);
+        return null;
+    }
+
+    async function applyNodeImages() {
+        if (!cy) return;
+        const wikiJobs = [];
+
+        cy.batch(() => {
+            cy.nodes().forEach(node => {
+                if (node.data('hasImageProcessed')) return;
+                node.data('hasImageProcessed', true);
+
+                const props = node.data('properties') || {};
+                const name = node.data('label') || node.id();
+                // Immediately paint cached emoji fallback so UI feels instant
+                node.data('bg', getEmojiSvgUrl(name));
+                if (props.wiki_url) {
+                    wikiJobs.push({ node, wikiUrl: props.wiki_url });
+                }
+            });
+        });
+
+        if (wikiJobs.length === 0) return;
+
+        // Bounded parallel fetching (concurrency = 6) eliminates sequential waterfall
+        const CONCURRENCY = 6;
+        let cursor = 0;
+        const worker = async () => {
+            while (cursor < wikiJobs.length) {
+                const idx = cursor++;
+                const { node, wikiUrl } = wikiJobs[idx];
+                const thumbUrl = await fetchWikiThumbnail(wikiUrl);
+                if (thumbUrl && !node.removed()) {
+                    node.data('bg', thumbUrl);
+                }
+            }
+        };
+
+        await Promise.all(
+            Array.from({ length: Math.min(CONCURRENCY, wikiJobs.length) }, () => worker())
+        );
     }
 
     async function loadInitialGraph() {
@@ -636,7 +789,9 @@ SOFTWARE.
             currentSearchTerm = '';
             currentSearchSkip = 0;
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skip: 0, limit: SEARCH_LIMIT }) });
-            initCytoscape(await response.json());
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (Array.isArray(data)) initCytoscape(data);
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
@@ -650,10 +805,14 @@ SOFTWARE.
         try {
             const limit = useVector ? 10 : SEARCH_LIMIT;
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: term, useVector, skip: 0, limit }) });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
-            cy.remove(cy.elements());
-            cy.add(data);
-            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            if (!Array.isArray(data)) return;
+            cy.batch(() => {
+                cy.remove(cy.elements());
+                cy.add(data);
+            });
+            updateNodeWeights();
             cy.layout(getLayoutConfig()).run();
             applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
@@ -662,14 +821,16 @@ SOFTWARE.
     async function loadMoreNodes() {
         if (!currentSearchTerm) return;
         const useVector = document.getElementById('search-semantic-toggle').checked;
-        currentSearchSkip += SEARCH_LIMIT;
+        const limit = useVector ? 10 : SEARCH_LIMIT;
+        currentSearchSkip += limit;
         showLoader(true);
         try {
-            const limit = useVector ? 10 : SEARCH_LIMIT;
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ searchTerm: currentSearchTerm, useVector, skip: currentSearchSkip, limit }) });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
+            if (!Array.isArray(data) || data.length === 0) return;
             cy.add(data);
-            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            updateNodeWeights();
             cy.layout(getLayoutConfig()).run();
             applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
@@ -679,8 +840,11 @@ SOFTWARE.
         showLoader(true);
         try {
             const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, skip: 0, limit: SEARCH_LIMIT }) });
-            cy.add(await response.json());
-            cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (!Array.isArray(data) || data.length === 0) return;
+            cy.add(data);
+            updateNodeWeights();
             
             return new Promise(resolve => {
                 const layout = cy.layout(getLayoutConfig());
@@ -748,7 +912,7 @@ SOFTWARE.
                 }
                 resultsDiv.innerHTML = list.map(item => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color);">
-                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${item.name}')">${getConceptEmoji(item.name)} ${item.name}</a>
+                        ${renderNodeLink(item.name, `${getConceptEmoji(item.name)} ${item.name}`)}
                     </div>
                 `).join('');
             } else if (type === 'inheritance') {
@@ -759,8 +923,8 @@ SOFTWARE.
                 }
                 resultsDiv.innerHTML = props.map(p => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); font-size: 11px;">
-                        <strong style="color:var(--accent-primary)">${p.property}</strong>: <span style="color:var(--text-primary)">${p.value}</span> <br>
-                        <span style="color:var(--text-secondary)">Inherited from: <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${p.inheritedFrom}')" style="font-size:10px; padding:2px 4px; border:none; background:none;">${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}</a></span>
+                        <strong style="color:var(--accent-primary)">${escapeHtml(p.property)}</strong>: <span style="color:var(--text-primary)">${escapeHtml(p.value)}</span> <br>
+                        <span style="color:var(--text-secondary)">Inherited from: ${renderNodeLink(p.inheritedFrom, `${getConceptEmoji(p.inheritedFrom)} ${p.inheritedFrom}`, 'font-size:10px; padding:2px 4px; border:none; background:none;')}</span>
                     </div>
                 `).join('');
             }
@@ -780,12 +944,12 @@ SOFTWARE.
             if (data.results && data.results.length > 0) {
                 resultsDiv.innerHTML = data.results.map(r => `
                     <div style="padding: 8px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-                        <a href="javascript:void(0)" class="node-link" onclick="handleNodeClick('${r.name}')">${getConceptEmoji(r.name)} ${r.name}</a>
-                        <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(r.score * 100).toFixed(1)}% match</span>
+                        ${renderNodeLink(r.name, `${getConceptEmoji(r.name)} ${r.name}`)}
+                        <span style="color: #10b981; font-size: 11px; background: rgba(16, 185, 129, 0.1); padding: 2px 6px; border-radius: 4px;">${(Number(r.score) * 100).toFixed(1)}% match</span>
                     </div>
                 `).join('');
             } else {
-                resultsDiv.innerHTML = `<div style="color: var(--text-secondary);">${data.error || "No similar concepts found."}</div>`;
+                resultsDiv.innerHTML = `<div style="color: var(--text-secondary);">${escapeHtml(data.error || 'No similar concepts found.')}</div>`;
             }
         } catch (e) {
             resultsDiv.innerHTML = '<div style="color: #ef4444;">Error running vector search.</div>';
@@ -801,49 +965,53 @@ SOFTWARE.
         resultsDiv.innerHTML = '<div style="color: var(--text-secondary);">Computing...</div>';
         
         try {
-            const url = 'api/inference/' + type + '?source=' + encodeURIComponent(activeConcept) + '&target=' + encodeURIComponent(target);
+            const url = 'api/inference/' + encodeURIComponent(type) + '?source=' + encodeURIComponent(activeConcept) + '&target=' + encodeURIComponent(target);
             const response = await fetch(url);
             const data = await response.json();
             
             if (type === 'explain') {
                 if (data.inference) {
                     const pathsHtml = data.paths.map(p => {
-                        const formatted = p.split('-->').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">').split('--[').join('</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[').split(']').join(']</em>');
+                        const safePath = escapeHtml(p);
+                        const formatted = safePath
+                            .split('--&gt;').join('<br><span style="color:#94a3b8; font-size:16px; line-height: 1;">↓</span><br><strong style="color:var(--text-primary)">')
+                            .split('--[').join('</strong> <em style="color:var(--accent-primary); font-size:10px; font-weight: 700;">[')
+                            .split(']').join(']</em>');
                         return `<div style="margin-bottom: 12px;"><strong>${formatted}</strong></div>`;
                     }).join('<hr style="border: 0; border-top: 1px dashed rgba(129, 140, 248, 0.3); margin: 12px 0;">');
 
-                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${data.steps}</div></div>`;
+                    resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(129, 140, 248, 0.3);"><div style="font-weight:700; color:var(--accent-primary); margin-bottom:12px; font-size:11px; text-transform:uppercase; text-align: center;">Logical Proofs Found</div><div style="line-height: 1.5; text-align:center; font-size: 13px;">${pathsHtml}</div><div style="margin-top: 12px; font-size: 11px; color: var(--text-secondary); text-align:center; font-weight: 600;">Degrees of Separation: ${escapeHtml(data.steps)}</div></div>`;
                     highlightPathInGraph(data.pathNodes);
                 } else {
-                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${data.message || 'No path found.'}</div>`;
+                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;">${escapeHtml(data.message || 'No path found.')}</div>`;
                 }
             } else if (type === 'lca') {
                 if (data.lca) {
                     resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
                         <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Lowest Common Ancestor</div>
-                        <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${data.lca}</div>
-                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${data.distance} hops</div>
+                        <div style="font-size: 16px; margin-top: 8px; color: var(--text-primary); font-weight: 600;">${escapeHtml(data.lca)}</div>
+                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Combined Distance: ${escapeHtml(data.distance)} hops</div>
                     </div>`;
                     highlightPathInGraph(data.pathNodes);
                 } else {
-                    resultsDiv.innerHTML = `<div style="color: var(--text-secondary); text-align: center;">${data.message || 'No LCA found.'}</div>`;
+                    resultsDiv.innerHTML = `<div style="color: var(--text-secondary); text-align: center;">${escapeHtml(data.message || 'No LCA found.')}</div>`;
                 }
             } else if (type === 'contradiction') {
                 if (data.contradiction) {
-                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;"><strong>CONTRADICTION DETECTED!</strong><br><span style="color:var(--text-secondary); font-size:11px;">${data.message}</span></div>`;
+                    resultsDiv.innerHTML = `<div style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.2); text-align: center; font-size: 13px;"><strong>CONTRADICTION DETECTED!</strong><br><span style="color:var(--text-secondary); font-size:11px;">${escapeHtml(data.message)}</span></div>`;
                 } else {
                     resultsDiv.innerHTML = `<div style="background: rgba(34, 197, 94, 0.1); color: #22c55e; padding: 12px; border-radius: 8px; border: 1px solid rgba(34, 197, 94, 0.2); text-align: center; font-size: 13px;"><strong>Logically Safe</strong><br><span style="color:var(--text-secondary); font-size:11px;">No explicit disjoint contradictions found.</span></div>`;
                 }
             } else if (type === 'similarity') {
-                const pct = (data.similarity * 100).toFixed(1);
+                const pct = (Number(data.similarity || 0) * 100).toFixed(1);
                 resultsDiv.innerHTML = `<div style="background: rgba(129, 140, 248, 0.1); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid rgba(129, 140, 248, 0.3);">
                     <div style="font-weight:700; color:var(--accent-primary); font-size:11px; text-transform:uppercase;">Jaccard Similarity</div>
-                    <div style="font-size: 24px; margin-top: 8px; color: var(--text-primary); font-weight: 700;">${pct}%</div>
+                    <div style="font-size: 24px; margin-top: 8px; color: var(--text-primary); font-weight: 700;">${escapeHtml(pct)}%</div>
                 </div>`;
             }
         } catch (error) {
-            console.error("UI Proof Error:", error);
-            resultsDiv.innerHTML = `<div style="color: #ef4444; padding: 8px;">Error computing proof: ${error.message}</div>`;
+            console.error('UI Proof Error:', error);
+            resultsDiv.innerHTML = `<div style="color: #ef4444; padding: 8px;">Error computing proof: ${escapeHtml(error.message)}</div>`;
         }
     }
 
@@ -888,18 +1056,18 @@ SOFTWARE.
 
         try {
             if (['lca', 'contradiction', 'similarity'].includes(payload.mode)) {
-                const url = 'api/inference/' + payload.mode + '?source=' + encodeURIComponent(payload.source) + '&target=' + encodeURIComponent(payload.target);
+                const url = 'api/inference/' + encodeURIComponent(payload.mode) + '?source=' + encodeURIComponent(payload.source) + '&target=' + encodeURIComponent(payload.target);
                 const response = await fetch(url);
                 const data = await response.json();
                 let outputHtml = '';
                 if (payload.mode === 'lca') {
-                    if (data.lca) outputHtml = `<span style="color: #4ade80;">Lowest Common Ancestor Found!</span>\n<span style="color: #94a3b8;">LCA: ${data.lca}</span>\n<span style="color: #94a3b8;">Distance: ${data.distance} hops</span>`;
-                    else outputHtml = `<span style="color: #ef4444;">${data.message || 'No LCA found.'}</span>`;
+                    if (data.lca) outputHtml = `<span style="color: #4ade80;">Lowest Common Ancestor Found!</span>\n<span style="color: #94a3b8;">LCA: ${escapeHtml(data.lca)}</span>\n<span style="color: #94a3b8;">Distance: ${escapeHtml(data.distance)} hops</span>`;
+                    else outputHtml = `<span style="color: #ef4444;">${escapeHtml(data.message || data.error || 'No LCA found.')}</span>`;
                 } else if (payload.mode === 'contradiction') {
-                    if (data.contradiction) outputHtml = `<span style="color: #ef4444;">CONTRADICTION DETECTED!</span>\n<span style="color: #94a3b8;">${data.message}</span>`;
+                    if (data.contradiction) outputHtml = `<span style="color: #ef4444;">CONTRADICTION DETECTED!</span>\n<span style="color: #94a3b8;">${escapeHtml(data.message)}</span>`;
                     else outputHtml = `<span style="color: #4ade80;">Logically Safe: No disjoint contradictions found.</span>`;
                 } else if (payload.mode === 'similarity') {
-                    outputHtml = `<span style="color: #4ade80;">Jaccard Similarity Score</span>\n<span style="color: #94a3b8;">${(data.similarity * 100).toFixed(1)}%</span>`;
+                    outputHtml = `<span style="color: #4ade80;">Jaccard Similarity Score</span>\n<span style="color: #94a3b8;">${escapeHtml((Number(data.similarity || 0) * 100).toFixed(1))}%</span>`;
                 }
                 outBox.innerHTML = outputHtml;
                 return;
@@ -913,7 +1081,7 @@ SOFTWARE.
             const data = await response.json();
 
             if (!data.success) {
-                outBox.innerHTML = `<span style="color: #ef4444;">${data.message || data.error}</span>`;
+                outBox.innerHTML = `<span style="color: #ef4444;">${escapeHtml(data.message || data.error || 'Inference failed.')}</span>`;
                 return;
             }
 
@@ -921,19 +1089,19 @@ SOFTWARE.
             if (data.type === 'proof') {
                 outputHtml += `<span style="color: #4ade80;">Success: Optimal Paths Found</span>\n\n`;
                 data.proofs.forEach((p, idx) => {
-                    const formattedPath = p.proof.split('--[').join('\n  └─[').split(']-->').join(']─→ ');
-                    outputHtml += `<span style="color: #94a3b8;">Path ${idx + 1} (${p.steps} degrees):\n${formattedPath}</span>\n\n`;
+                    const formattedPath = escapeHtml(p.proof).split('--[').join('\n  └─[').split(']--&gt;').join(']─→ ');
+                    outputHtml += `<span style="color: #94a3b8;">Path ${idx + 1} (${escapeHtml(p.steps)} degrees):\n${formattedPath}</span>\n\n`;
                 });
             } else {
                 outputHtml += `<span style="color: #4ade80;">Success: Traversal Complete</span>\n`;
-                outputHtml += `<span style="color: #94a3b8;">Nodes Found: ${data.count}</span>\n\n`;
-                outputHtml += data.nodesFound.join('\n');
+                outputHtml += `<span style="color: #94a3b8;">Nodes Found: ${escapeHtml(data.count)}</span>\n\n`;
+                outputHtml += data.nodesFound.map(n => escapeHtml(n)).join('\n');
             }
 
             outBox.innerHTML = outputHtml;
 
         } catch (error) {
-            outBox.innerHTML = `<span style="color: #ef4444;">HTTP Post Error: ${error.message}</span>`;
+            outBox.innerHTML = `<span style="color: #ef4444;">HTTP Post Error: ${escapeHtml(error.message)}</span>`;
         }
     }
 
@@ -961,7 +1129,7 @@ SOFTWARE.
                 </div>
             `;
         } else if (action === 'subgraph') {
-            const defaultId = activeConcept || "Animal";
+            const defaultId = escapeHtml(activeConcept || 'Animal');
             container.innerHTML = `
                 <div class="form-row">
                     <div class="form-group" style="flex:2;"><label>Target Entity ID</label><input type="text" id="gr-entity" value="${defaultId}"></div>
@@ -973,7 +1141,7 @@ SOFTWARE.
                 </div>
             `;
         } else if (action === 'connect') {
-            const defaultSource = activeConcept || "Dog";
+            const defaultSource = escapeHtml(activeConcept || 'Dog');
             container.innerHTML = `
                 <div class="form-row">
                     <div class="form-group"><label>Entity A</label><input type="text" id="gr-ent1" value="${defaultSource}"></div>
@@ -981,7 +1149,7 @@ SOFTWARE.
                 </div>
             `;
         } else if (action === 'hybrid_search') {
-            const defaultConstraint = activeConcept || "Animal";
+            const defaultConstraint = escapeHtml(activeConcept || 'Animal');
             container.innerHTML = `
                 <div class="form-row">
                     <div class="form-group" style="flex:2;"><label>Vector Search Term</label><input type="text" id="gr-hybrid-term" value="Wild canine"></div>
@@ -989,14 +1157,14 @@ SOFTWARE.
                 </div>
             `;
         } else if (action === 'implicit_edges') {
-            const defaultConcept = activeConcept || "Dog";
+            const defaultConcept = escapeHtml(activeConcept || 'Dog');
             container.innerHTML = `
                 <div class="form-row">
                     <div class="form-group"><label>Target Concept</label><input type="text" id="gr-implicit-concept" value="${defaultConcept}"></div>
                 </div>
             `;
         } else if (action === 'non_monotonic') {
-            const defaultConcept = activeConcept || "Penguin";
+            const defaultConcept = escapeHtml(activeConcept || 'Penguin');
             container.innerHTML = `
                 <div class="form-row">
                     <div class="form-group"><label>Target Concept</label><input type="text" id="gr-non-concept" value="${defaultConcept}"></div>
@@ -1007,7 +1175,7 @@ SOFTWARE.
     window.executeGraphrag = async function() {
         const action = document.getElementById('graphrag-action').value;
         const outBox = document.getElementById('graphrag-results-container');
-        outBox.innerHTML = 'Transmitting POST /api/agent/graphrag...';
+        outBox.textContent = 'Transmitting POST /api/agent/graphrag...';
 
         let params = {};
         if (action === 'qa_context') {
@@ -1018,11 +1186,11 @@ SOFTWARE.
             params.threshold = parseFloat(document.getElementById('gr-threshold').value);
         } else if (action === 'subgraph') {
             params.entityId = document.getElementById('gr-entity').value;
-            params.depth = parseInt(document.getElementById('gr-depth').value);
+            params.depth = parseInt(document.getElementById('gr-depth').value, 10);
             const inc = document.getElementById('gr-include').value.trim();
             const exc = document.getElementById('gr-exclude').value.trim();
-            if (inc) params.includeEdges = inc.split(',').map(s=>s.trim());
-            if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim());
+            if (inc) params.includeEdges = inc.split(',').map(s=>s.trim()).filter(Boolean);
+            if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim()).filter(Boolean);
         } else if (action === 'connect') {
             params.entities = [document.getElementById('gr-ent1').value, document.getElementById('gr-ent2').value];
         } else if (action === 'hybrid_search') {
@@ -1043,30 +1211,33 @@ SOFTWARE.
             const text = await response.text();
             try {
                 const data = JSON.parse(text);
-                outBox.innerHTML = JSON.stringify(data, null, 2);
+                outBox.textContent = JSON.stringify(data, null, 2);
             } catch (err) {
-                outBox.innerHTML = '<span style="color: #ef4444;">Server returned invalid JSON (HTTP ' + response.status + '). Raw response:<br><br>' + text.replace(/</g, '&lt;') + '</span>';
+                outBox.innerHTML = '<span style="color: #ef4444;">Server returned invalid JSON (HTTP ' + escapeHtml(response.status) + '). Raw response:<br><br>' + escapeHtml(text) + '</span>';
             }
         } catch (e) {
-            outBox.innerHTML = '<span style="color: #ef4444;">Error calling GraphRAG API: ' + e.message + '</span>';
+            outBox.innerHTML = '<span style="color: #ef4444;">Error calling GraphRAG API: ' + escapeHtml(e.message) + '</span>';
         }
     };
 
-    window.onload = () => {
-        loadInitialGraph();
-        cy.resize();
+    window.onload = async () => {
+        await loadInitialGraph();
+        if (cy) cy.resize();
     };
 
     let heatmapEnabled = false;
     window.toggleHeatmap = function() {
+        if (!cy) return;
         heatmapEnabled = !heatmapEnabled;
         const btn = document.getElementById('layout-heatmap-btn');
         if (heatmapEnabled) {
             btn.classList.add('active');
             // Calculate local degree for heatmap
             const maxDegree = cy.nodes().max(n => n.degree(false)).value || 30;
-            cy.nodes().forEach(node => {
-                node.data('weight', node.degree(false));
+            cy.batch(() => {
+                cy.nodes().forEach(node => {
+                    node.data('weight', node.degree(false));
+                });
             });
             cy.style().selector('node.heatmap-mode').style({
                 'background-color': `mapData(weight, 1, ${Math.max(10, maxDegree)}, #3b82f6, #ef4444)`,
@@ -1099,35 +1270,40 @@ SOFTWARE.
             if (existingNode.length === 0) {
                 try {
                     const res = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nodeName, skip: 0, limit: 1 }) });
-                    cy.add(await res.json());
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) cy.add(data);
+                    }
                 } catch(e) {}
             }
         });
         
         await Promise.all(fetchPromises);
         
-        cy.elements().removeClass('path-highlight');
-        cy.elements().addClass('hidden-element'); // Hide everything else
-        
-        // Highlight nodes and connecting edges
-        pathNodes.forEach(nodeName => {
-            const node = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
-            if (node.length > 0) {
-                node.removeClass('hidden-element');
-                node.addClass('path-highlight');
-                
-                node.connectedEdges().forEach(edge => {
-                    const src = edge.source().id();
-                    const tgt = edge.target().id();
-                    if (pathNodes.includes(src) && pathNodes.includes(tgt)) {
-                        edge.removeClass('hidden-element');
-                        edge.addClass('path-highlight');
-                    }
-                });
-            }
+        cy.batch(() => {
+            cy.elements().removeClass('path-highlight');
+            cy.elements().addClass('hidden-element'); // Hide everything else
+            
+            // Highlight nodes and connecting edges
+            pathNodes.forEach(nodeName => {
+                const node = cy.nodes().filter(n => n.id() === nodeName || n.data('label') === nodeName || n.data('name') === nodeName).first();
+                if (node.length > 0) {
+                    node.removeClass('hidden-element');
+                    node.addClass('path-highlight');
+                    
+                    node.connectedEdges().forEach(edge => {
+                        const src = edge.source().id();
+                        const tgt = edge.target().id();
+                        if (pathNodes.includes(src) && pathNodes.includes(tgt)) {
+                            edge.removeClass('hidden-element');
+                            edge.addClass('path-highlight');
+                        }
+                    });
+                }
+            });
         });
         
-        cy.nodes().forEach(node => { node.data('weight', node.degree()); });
+        updateNodeWeights();
         cy.layout(getLayoutConfig()).run();
         applyNodeImages();
         

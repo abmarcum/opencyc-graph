@@ -1,5 +1,10 @@
 .venv/
+__pycache__/
+*.pyc
 uv.lock
 node_modules/
 package-lock.json
-package.json
+.env
+.env.local
+.env.*.local
+.DS_Store

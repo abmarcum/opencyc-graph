@@ -1,25 +1,33 @@
-# Use a lightweight Node.js LTS image
-FROM node:18-alpine
+# Use a supported Node.js LTS image
+FROM node:22-alpine
 
 # Set the working directory inside the container
 WORKDIR /app
 
-# Copy package files and install production dependencies
+# Copy package manifest and install production dependencies
 COPY package*.json ./
-RUN npm install express cors neo4j-driver --production
+RUN npm install --omit=dev && npm cache clean --force
 
-# Copy the server code and frontend assets
-COPY server.js .
+# Copy backend modules and frontend assets
+COPY server.js ./
+COPY routes/ ./routes/
+COPY services/ ./services/
 COPY public/ ./public/
 
-# Expose the default Express port
+# Ensure cache directory for @xenova/transformers and app dir are owned by non-root user
+RUN mkdir -p /app/.cache && chown -R node:node /app
+
+USER node
+
 EXPOSE 3000
 
-# Set environment variables with defaults (can be overridden at runtime)
+ENV NODE_ENV=production
 ENV PORT=3000
 ENV NEO4J_URI=bolt://neo4j:7687
 ENV NEO4J_USER=neo4j
-ENV NEO4J_PASSWORD=helloworld
+ENV XDG_CACHE_HOME=/app/.cache
 
-# Start the application
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/ || exit 1
+
 CMD ["node", "server.js"]
