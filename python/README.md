@@ -55,6 +55,8 @@ You can control exactly where the parsed data is routed using the following flag
 * `--rdf`   : Export the parsed data to a serialized RDF (Turtle) file.
 * `--all`   : Export to both Neo4j and RDF.
 * `--embed` : Generates and stores 384-dimensional vector embeddings for concepts locally using `sentence-transformers` and creates a Neo4j Vector Index.
+* `--embed-only` : Skips OWL parsing/import and generates embeddings directly from existing Neo4j `:CycConcept` nodes using indexed keyset pagination.
+* `--skip-existing` : Skips nodes that already have `n.embedding` set, making long embedding runs resumable after interruption.
 
 ```bash
 # Export to RDF only
@@ -72,10 +74,11 @@ You can override any of the default file paths or database connection strings us
 | :--- | :--- | :--- |
 | `--input-file` | `../opencyc-src/opencyc-latest.owl.gz` | Path to the compressed OpenCyc OWL file. |
 | `--rdf-output` | `../export/opencyc-converted.ttl` | Path to save the exported RDF Turtle file. |
-| `--neo4j-uri` | `bolt://192.168.1.196:7687` | Connection URI for your Neo4j instance. |
-| `--neo4j-user` | `neo4j` | Neo4j database username. |
-| `--neo4j-password` | `helloworld` | Neo4j database password. |
+| `--neo4j-uri` | `$NEO4J_URI` or `bolt://localhost:7687` | Connection URI for your Neo4j instance. |
+| `--neo4j-user` | `$NEO4J_USER` or `neo4j` | Neo4j database username. |
+| `--neo4j-password` | `$NEO4J_PASSWORD` (required for Neo4j) | Neo4j database password (prefer env var over CLI arg). |
 | `--batch-size` | `5000` | Number of records to write per Neo4j transaction. |
+| `--embed-batch-size` | `500` | Number of nodes to embed per batch. |
 
 **Example with custom configuration:**
 

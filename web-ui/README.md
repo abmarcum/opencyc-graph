@@ -8,26 +8,32 @@ It provides three distinct ways to interact with the knowledge graph: a visual g
 
 1. Install dependencies:
 ```bash
-npm install express cors neo4j-driver @xenova/transformers dotenv
+npm install
 ```
-2. Configure your Neo4j credentials. By default, the server looks for `neo4j` / `helloworld` at `bolt://localhost:7687`, but you can override these using environment variables:
+2. Configure your Neo4j credentials by copying `.env.example` to `.env` (or exporting environment variables):
 ```bash
+   cp .env.example .env
    export NEO4J_URI="bolt://localhost:7687"
    export NEO4J_USER="neo4j"
-   export NEO4J_PASSWORD="yourpassword"
+   export NEO4J_PASSWORD="your-strong-password"
 ```
-3. Start the server:
+3. Start the server (or run the MCP stdio server for LLM clients):
 ```bash
-node server.js
+npm start
+# Optional: start the Model Context Protocol (MCP) server
+npm run mcp
+# Run automated unit tests
+npm test
 ```
    *The server will automatically detect your machine's local network IP and print the access URL to the console. The frontend is built using relative paths for all API calls, making it completely compatible out-of-the-box when running behind a reverse proxy (like NGINX) or deployed on a subpath.*
 
 ## Features
 
 ### 1. Visual Explorer (`public/index.html`)
-A stunning glassmorphism dark-theme Single Page Application (SPA) utilizing Cytoscape.js and Vanilla CSS. 
-*   **Search**: Look up concepts by exact ID, Name, or partial match (with pagination).
-*   **Visual Graph**: Click nodes to explore relationships interactively.
+An Apple-inspired light-mode Single Page Application (SPA) utilizing Cytoscape.js and Vanilla CSS.
+*   **Live Autocomplete & Search**: Prefix/substring autocomplete (`/api/explore/suggest`), semantic vector k-NN search, `Cmd+K` / `/` shortcut, and shareable URL deep-links (`?concept=Dog`).
+*   **Floating Canvas Toolbar**: Zoom, Fit, Clear Highlights, live Edge-Type filter chips, PNG/JSON export, and live Ontology Health & Stats popover (`/api/health`, `/api/stats`, `/api/openapi.json`).
+*   **Per-Node Filtered Expansion & Shift+Click**: Expand high-degree hub nodes page-by-page with optional relationship filters, or `Shift+click` a second node to set it as the comparison target.
 
 ### 2. Targeted Analysis & Inference Engine
 Accessible via the frontend UI sidebar, offering advanced semantic logic:
@@ -122,6 +128,21 @@ curl -X POST http://localhost:3000/api/agent/graphrag \
     "params": { "concept": "Penguin" }
   }'
 ```
+
+#### H. Combined Reasoning Bundle (`reason`)
+Combines resolution, shortest paths, Lowest Common Ancestor, disjointness contradiction checking, and taxonomic profiles into one structured evidence bundle.
+```bash
+curl -X POST http://localhost:3000/api/agent/graphrag \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "reason",
+    "params": { "source": "Dog", "target": "Cat" }
+  }'
+```
+
+### 4. MCP Server & OpenAPI Specification
+*   **OpenAPI 3.1**: Available live at `GET /api/openapi.json`.
+*   **MCP Server (`mcp-server.js`)**: Zero-dependency JSON-RPC 2.0 stdio server exposing `opencyc_resolve`, `opencyc_subgraph`, `opencyc_connect`, `opencyc_qa_context`, `opencyc_hybrid_search`, `opencyc_implicit_edges`, `opencyc_non_monotonic`, `opencyc_reason`, and `opencyc_stats`. Set `OPENCYC_API_URL` if the server is not running on `http://127.0.0.1:3000`.
 
 ## Modular Backend Architecture
 *   **Express.js**: Backend refactored into `/routes` (`explore.js`, `inference.js`, `graphrag.js`) and `/services`.

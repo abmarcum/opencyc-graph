@@ -482,6 +482,255 @@ SOFTWARE.
             min-height: 150px;
         }
 
+        /* Autocomplete Popover */
+        .autocomplete-menu {
+            position: fixed;
+            z-index: 250;
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+            max-height: 260px;
+            overflow-y: auto;
+            padding: 4px;
+            display: none;
+        }
+        .autocomplete-menu.open { display: block; }
+        .autocomplete-item {
+            padding: 8px 11px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            transition: background-color 0.12s ease;
+        }
+        .autocomplete-item:hover, .autocomplete-item.active {
+            background: var(--accent-soft);
+        }
+        .autocomplete-item-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .autocomplete-item.active .autocomplete-item-name { color: var(--accent-primary); }
+        .autocomplete-item-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Search input shortcut badge */
+        .input-with-kbd { position: relative; }
+        .input-with-kbd input { padding-right: 44px; }
+        .kbd-hint {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            font-weight: 600;
+            font-family: var(--font-sans);
+            color: var(--text-tertiary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 2px 6px;
+            pointer-events: none;
+        }
+
+        /* Floating Apple-style Canvas Toolbar */
+        .canvas-toolbar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 6px;
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.10), 0 1px 4px rgba(0, 0, 0, 0.05);
+            z-index: 25;
+            max-width: calc(100% - 24px);
+            overflow-x: auto;
+        }
+        .toolbar-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 11px;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .toolbar-btn:hover { background: rgba(118, 118, 128, 0.10); }
+        .toolbar-btn.active { background: var(--accent-soft); color: var(--accent-primary); }
+        .toolbar-divider {
+            width: 1px;
+            height: 20px;
+            background: var(--border-color);
+            margin: 0 3px;
+            flex-shrink: 0;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--text-tertiary);
+            display: inline-block;
+        }
+        .status-dot.ok { background: #34c759; box-shadow: 0 0 0 2px rgba(52, 199, 89, 0.22); }
+        .status-dot.error { background: #ff3b30; box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.22); }
+
+        /* Edge Filter Popover */
+        .edge-filter-popover {
+            position: absolute;
+            bottom: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 340px;
+            max-width: calc(100% - 24px);
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+            z-index: 30;
+            display: none;
+        }
+        .edge-filter-popover.open { display: block; }
+        .edge-chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .edge-chip {
+            flex: 0 0 auto;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+        .edge-chip.active {
+            background: var(--accent-soft);
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+        .edge-chip.dimmed {
+            opacity: 0.45;
+            text-decoration: line-through;
+        }
+
+        /* Stats Grid & Progress Bar */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .stat-tile {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .stat-tile-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .stat-tile-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(118, 118, 128, 0.14);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #007aff, #34c759);
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        /* Node Inspector Quick Action Row */
+        .node-actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+        .node-action-btn {
+            flex: 0 1 auto;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+        .node-action-btn:hover { background: var(--accent-soft); color: var(--accent-primary); border-color: var(--accent-border); }
+
+        /* macOS Frosted Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            background: var(--bg-elevated);
+            backdrop-filter: saturate(180%) blur(18px);
+            -webkit-backdrop-filter: saturate(180%) blur(18px);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 9px 18px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 300;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
         /* RESPONSIVE DESIGN FOR MOBILE */
         @media (max-width: 768px) {
             body {
@@ -534,7 +783,10 @@ SOFTWARE.
         </div>
 
         <div class="control-section">
-            <input type="text" id="search-input" placeholder="Search concept (e.g., Canadian)..." onkeypress="handleKeyPress(event)">
+            <div class="input-with-kbd">
+                <input type="text" id="search-input" data-autocomplete="concept" autocomplete="off" placeholder="Search concept (e.g., Canadian)..." onkeypress="handleKeyPress(event)">
+                <span class="kbd-hint">⌘K</span>
+            </div>
             <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); cursor: pointer;">
                 <input type="checkbox" id="search-semantic-toggle" style="width: auto;">
                 Use Semantic Search (Vector k-NN)
@@ -578,7 +830,7 @@ SOFTWARE.
                 
                 <div class="sub-panel">
                     <span style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em;">Targeted Analysis</span>
-                    <input type="text" id="proof-target" placeholder="Target concept (e.g., Animal)" style="padding: 8px 12px; font-size: 13px;">
+                    <input type="text" id="proof-target" data-autocomplete="concept" autocomplete="off" placeholder="Target concept (or Shift+Click node)" style="padding: 8px 12px; font-size: 13px;">
                     <div style="display: flex; gap: 8px;">
                         <button class="primary" onclick="setHighlight(this); explainRelationship('explain')" style="font-size: 11px; padding: 7px;">Prove (Paths)</button>
                         <button class="primary" onclick="setHighlight(this); explainRelationship('lca')" style="font-size: 11px; padding: 7px;">Find LCA</button>
@@ -605,7 +857,7 @@ SOFTWARE.
                 <div class="empty-state">
                     <svg style="width:44px;height:44px;color:var(--text-tertiary);margin-bottom:10px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><br>
                     Select any node or relationship edge to view its data.<br>
-                    <strong style="color:var(--text-primary); margin-top:8px; display:block;">Double-click</strong> a node to expand its connections.
+                    <strong style="color:var(--text-primary); margin-top:8px; display:block;">Double-click</strong> to expand · <strong>Shift+click</strong> to set comparison target.
                 </div>
             </div>
         </div>
@@ -614,7 +866,38 @@ SOFTWARE.
     <div class="main-content">
         <div id="loader" class="loader">Processing Cypher Query...</div>
         <div id="cy"></div>
+
+        <!-- LIVE EDGE FILTER POPOVER -->
+        <div id="edge-filter-popover" class="edge-filter-popover">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="control-label">Visible Relationship Types</span>
+                <button type="button" class="node-action-btn" onclick="resetEdgeFilters()">Show All</button>
+            </div>
+            <div id="edge-chip-list" class="edge-chip-list">
+                <span style="font-size:12px; color:var(--text-secondary);">No edges on canvas yet.</span>
+            </div>
+        </div>
+
+        <!-- FLOATING APPLE-STYLE CANVAS TOOLBAR -->
+        <div class="canvas-toolbar" role="toolbar" aria-label="Graph canvas controls">
+            <button type="button" class="toolbar-btn" onclick="zoomGraph(1.25)" title="Zoom In">+</button>
+            <button type="button" class="toolbar-btn" onclick="zoomGraph(0.8)" title="Zoom Out">−</button>
+            <button type="button" class="toolbar-btn" onclick="fitGraph()" title="Fit to View">Fit</button>
+            <button type="button" class="toolbar-btn" onclick="clearGraphHighlights()" title="Clear Isolation & Highlights">Show All</button>
+            <div class="toolbar-divider"></div>
+            <button type="button" id="edge-filter-btn" class="toolbar-btn" onclick="toggleEdgeFilterPopover()" title="Filter visible edge types">Edges</button>
+            <button type="button" class="toolbar-btn" onclick="exportGraphPng()" title="Download PNG snapshot">PNG</button>
+            <button type="button" class="toolbar-btn" onclick="exportGraphJson()" title="Download subgraph JSON">JSON</button>
+            <div class="toolbar-divider"></div>
+            <button type="button" id="stats-toolbar-btn" class="toolbar-btn" onclick="openStatsModal()" title="Ontology Stats & Health">
+                <span id="health-dot" class="status-dot"></span>
+                <span id="health-label">Stats</span>
+            </button>
+        </div>
     </div>
+
+    <div id="autocomplete-menu" class="autocomplete-menu" role="listbox"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <!-- EXPERT INFERENCE MODAL -->
     <div id="expert-modal" class="modal-overlay">
@@ -633,7 +916,7 @@ SOFTWARE.
                     </div>
                     <div class="form-group">
                         <label>Target Node (For Proofs)</label>
-                        <input type="text" id="expert-target" placeholder="Leave blank for Discovery mode">
+                        <input type="text" id="expert-target" data-autocomplete="concept" autocomplete="off" placeholder="Leave blank for Discovery mode">
                     </div>
                 </div>
 
@@ -699,6 +982,7 @@ SOFTWARE.
                             <option value="resolve">Entity Resolution (resolve)</option>
                             <option value="subgraph">Context Expansion (subgraph)</option>
                             <option value="connect">Logical Bridging (connect)</option>
+                            <option value="reason">Combined Reasoning Bundle (reason)</option>
                             <option value="hybrid_search">Hybrid Neuro-Symbolic Search (hybrid_search)</option>
                             <option value="implicit_edges">Implicit Edge Materialization (implicit_edges)</option>
                             <option value="non_monotonic">Non-Monotonic Inheritance (non_monotonic)</option>
@@ -710,7 +994,8 @@ SOFTWARE.
                     <!-- Filled by JS -->
                 </div>
 
-                <div style="display: flex; justify-content: flex-end;">
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" id="graphrag-visualize-btn" class="secondary" style="flex: 0 1 auto; padding: 10px 18px; display: none;" onclick="window.visualizeGraphragResult()">Visualize in Graph</button>
                     <button class="btn-success" style="flex: 0 1 auto; padding: 10px 24px;" onclick="window.executeGraphrag()">Send POST Request</button>
                 </div>
 
@@ -718,6 +1003,21 @@ SOFTWARE.
                     <label>JSON Response Payload</label>
                     <div id="graphrag-results-container" class="expert-results graphrag-results">Awaiting request...</div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONTOLOGY STATS & HEALTH MODAL -->
+    <div id="stats-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 540px;">
+            <div class="modal-header">
+                <h2>Ontology Health &amp; Insights</h2>
+                <button class="close-btn" onclick="closeStatsModal()">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="modal-body" id="stats-modal-body">
+                <div class="empty-state">Loading ontology metrics...</div>
             </div>
         </div>
     </div>
@@ -809,6 +1109,37 @@ SOFTWARE.
             e.preventDefault();
             const nodeId = hideBtn.getAttribute('data-hide-node');
             if (nodeId) window.hideNode(nodeId);
+            return;
+        }
+        const expandMoreBtn = e.target.closest('[data-expand-more]');
+        if (expandMoreBtn) {
+            e.preventDefault();
+            const nodeId = expandMoreBtn.getAttribute('data-expand-more');
+            if (nodeId) window.expandSelectedNodeMore(nodeId);
+            return;
+        }
+        const setTargetBtn = e.target.closest('[data-set-target]');
+        if (setTargetBtn) {
+            e.preventDefault();
+            const nodeId = setTargetBtn.getAttribute('data-set-target');
+            if (nodeId) window.setProofTarget(nodeId);
+            return;
+        }
+        const copyLinkBtn = e.target.closest('[data-copy-link]');
+        if (copyLinkBtn) {
+            e.preventDefault();
+            const nodeId = copyLinkBtn.getAttribute('data-copy-link');
+            if (nodeId) window.copyConceptLink(nodeId);
+            return;
+        }
+        const edgeChip = e.target.closest('[data-edge-filter]');
+        if (edgeChip) {
+            e.preventDefault();
+            const lbl = edgeChip.getAttribute('data-edge-filter');
+            if (hiddenEdgeLabels.has(lbl)) hiddenEdgeLabels.delete(lbl);
+            else hiddenEdgeLabels.add(lbl);
+            applyEdgeVisibility();
+            refreshEdgeFilterChips();
         }
     });
 
@@ -818,6 +1149,383 @@ SOFTWARE.
             cy.nodes().forEach(node => { node.data('weight', node.degree()); });
         });
     }
+
+    let lastGraphragNodes = [];
+    const nodeExpandOffsets = new Map();
+    const hiddenEdgeLabels = new Set();
+    let toastTimer = null;
+
+    function showToast(message) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function syncUrlState(params) {
+        if (typeof history === 'undefined' || !history.replaceState) return;
+        const url = new URL(window.location.href);
+        url.search = '';
+        Object.entries(params || {}).forEach(([k, v]) => {
+            if (v) url.searchParams.set(k, v);
+        });
+        history.replaceState(null, '', url.toString());
+    }
+
+    window.copyConceptLink = async function(conceptName) {
+        syncUrlState({ concept: conceptName });
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            showToast(`Copied link for "${conceptName}"`);
+        } catch (e) {
+            showToast(`Updated URL for "${conceptName}"`);
+        }
+    };
+
+    window.setProofTarget = function(conceptName) {
+        const proofInput = document.getElementById('proof-target');
+        const expertInput = document.getElementById('expert-target');
+        if (proofInput) proofInput.value = conceptName;
+        if (expertInput) expertInput.value = conceptName;
+        showToast(`Comparison target set to "${conceptName}"`);
+    };
+
+    window.expandSelectedNodeMore = async function(nodeId) {
+        const filterInput = document.getElementById('node-edge-filter');
+        const rawFilter = filterInput ? filterInput.value.trim() : '';
+        const edgeTypes = rawFilter ? rawFilter.split(/[,|]/).map(s => s.trim()).filter(Boolean) : undefined;
+        const key = `${nodeId}::${edgeTypes ? edgeTypes.join('|') : '*'}`;
+        const nextSkip = nodeExpandOffsets.get(key) || 0;
+        const added = await expandNode(nodeId, { skip: nextSkip, edgeTypes });
+        nodeExpandOffsets.set(key, nextSkip + SEARCH_LIMIT);
+        if (added === 0) {
+            showToast('No additional matching neighbors found.');
+        } else {
+            showToast(`Loaded ${added} new graph elements.`);
+        }
+    };
+
+    // --- LIVE CONCEPT AUTOCOMPLETE --- //
+    const acState = {
+        activeInput: null,
+        items: [],
+        selectedIndex: -1,
+        debounceTimer: null,
+        controller: null
+    };
+
+    function hideAutocomplete() {
+        const menu = document.getElementById('autocomplete-menu');
+        if (menu) menu.classList.remove('open');
+        acState.items = [];
+        acState.selectedIndex = -1;
+    }
+
+    function positionAutocomplete(inputEl) {
+        const menu = document.getElementById('autocomplete-menu');
+        if (!menu || !inputEl) return;
+        const rect = inputEl.getBoundingClientRect();
+        menu.style.left = `${rect.left}px`;
+        menu.style.top = `${rect.bottom + 4}px`;
+        menu.style.width = `${Math.max(rect.width, 220)}px`;
+    }
+
+    function renderAutocomplete(suggestions) {
+        const menu = document.getElementById('autocomplete-menu');
+        if (!menu || !acState.activeInput || !suggestions || suggestions.length === 0) {
+            hideAutocomplete();
+            return;
+        }
+        acState.items = suggestions;
+        acState.selectedIndex = -1;
+        positionAutocomplete(acState.activeInput);
+        menu.innerHTML = suggestions.map((s, idx) => `
+            <div class="autocomplete-item" role="option" data-ac-index="${idx}">
+                <div class="autocomplete-item-name">${escapeHtml(getConceptEmoji(s.name))} ${escapeHtml(s.name)}</div>
+                ${s.comment ? `<div class="autocomplete-item-desc">${escapeHtml(s.comment)}</div>` : ''}
+            </div>
+        `).join('');
+        menu.classList.add('open');
+    }
+
+    function selectAutocompleteItem(index) {
+        if (!acState.activeInput || index < 0 || index >= acState.items.length) return;
+        const picked = acState.items[index];
+        acState.activeInput.value = picked.name;
+        const wasSearch = acState.activeInput.id === 'search-input';
+        hideAutocomplete();
+        if (wasSearch) {
+            searchConcept();
+        }
+    }
+
+    document.addEventListener('input', (e) => {
+        const target = e.target;
+        if (!target || target.getAttribute('data-autocomplete') !== 'concept') return;
+        acState.activeInput = target;
+        const q = target.value.trim();
+        clearTimeout(acState.debounceTimer);
+        if (q.length < 2) {
+            hideAutocomplete();
+            return;
+        }
+        acState.debounceTimer = setTimeout(async () => {
+            if (acState.controller) acState.controller.abort();
+            acState.controller = new AbortController();
+            try {
+                const res = await fetch(`api/explore/suggest?q=${encodeURIComponent(q)}&limit=8`, { signal: acState.controller.signal });
+                if (!res.ok) return hideAutocomplete();
+                const data = await res.json();
+                if (acState.activeInput === target) {
+                    renderAutocomplete(data.suggestions || []);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') hideAutocomplete();
+            }
+        }, 180);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('autocomplete-menu');
+        const isAcOpen = menu && menu.classList.contains('open');
+
+        // Autocomplete keyboard navigation
+        if (isAcOpen && acState.activeInput === document.activeElement) {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                acState.selectedIndex = (acState.selectedIndex + 1) % acState.items.length;
+                menu.querySelectorAll('.autocomplete-item').forEach((el, i) => el.classList.toggle('active', i === acState.selectedIndex));
+                return;
+            }
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                acState.selectedIndex = (acState.selectedIndex - 1 + acState.items.length) % acState.items.length;
+                menu.querySelectorAll('.autocomplete-item').forEach((el, i) => el.classList.toggle('active', i === acState.selectedIndex));
+                return;
+            }
+            if (e.key === 'Enter' && acState.selectedIndex >= 0) {
+                e.preventDefault();
+                selectAutocompleteItem(acState.selectedIndex);
+                return;
+            }
+            if (e.key === 'Escape') {
+                hideAutocomplete();
+                return;
+            }
+        }
+
+        // Global shortcuts: Cmd+K / Ctrl+K / '/' to focus search
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            const searchEl = document.getElementById('search-input');
+            if (searchEl) { searchEl.focus(); searchEl.select(); }
+            return;
+        }
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+            e.preventDefault();
+            const searchEl = document.getElementById('search-input');
+            if (searchEl) { searchEl.focus(); searchEl.select(); }
+            return;
+        }
+        if (e.key === 'Escape') {
+            hideAutocomplete();
+            closeExpertPanel();
+            closeGraphragPanel();
+            closeStatsModal();
+            const ef = document.getElementById('edge-filter-popover');
+            if (ef) ef.classList.remove('open');
+        }
+    });
+
+    document.addEventListener('mousedown', (e) => {
+        const acItem = e.target.closest('.autocomplete-item');
+        if (acItem) {
+            e.preventDefault();
+            selectAutocompleteItem(parseInt(acItem.getAttribute('data-ac-index'), 10));
+            return;
+        }
+        if (!e.target.closest('#autocomplete-menu') && e.target !== acState.activeInput) {
+            hideAutocomplete();
+        }
+    });
+
+    // --- FLOATING CANVAS TOOLBAR & EDGE FILTERS --- //
+    window.zoomGraph = function(factor) {
+        if (!cy) return;
+        const nextZoom = Math.min(Math.max(cy.zoom() * factor, 0.15), 4);
+        cy.animate({ zoom: { level: nextZoom, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } } }, { duration: 180 });
+    };
+
+    window.fitGraph = function() {
+        if (!cy) return;
+        const visible = cy.elements().not('.hidden-element');
+        cy.animate({ fit: { eles: visible.length > 0 ? visible : cy.elements(), padding: 50 } }, { duration: 350 });
+    };
+
+    window.clearGraphHighlights = function() {
+        if (!cy) return;
+        hiddenEdgeLabels.clear();
+        cy.batch(() => {
+            cy.elements().removeClass('hidden-element path-highlight muted hover-highlight');
+        });
+        refreshEdgeFilterChips();
+        fitGraph();
+        showToast('Cleared highlights & edge filters');
+    };
+
+    function applyEdgeVisibility() {
+        if (!cy) return;
+        cy.batch(() => {
+            cy.edges().forEach(edge => {
+                const lbl = edge.data('label') || 'OTHER';
+                if (hiddenEdgeLabels.has(lbl)) {
+                    edge.addClass('hidden-element');
+                } else {
+                    edge.removeClass('hidden-element');
+                }
+            });
+        });
+        const btn = document.getElementById('edge-filter-btn');
+        if (btn) {
+            btn.classList.toggle('active', hiddenEdgeLabels.size > 0);
+            btn.textContent = hiddenEdgeLabels.size > 0 ? `Edges (${hiddenEdgeLabels.size} hidden)` : 'Edges';
+        }
+    }
+
+    function refreshEdgeFilterChips() {
+        const container = document.getElementById('edge-chip-list');
+        if (!container || !cy) return;
+        const counts = new Map();
+        cy.edges().forEach(edge => {
+            const lbl = edge.data('label') || 'OTHER';
+            counts.set(lbl, (counts.get(lbl) || 0) + 1);
+        });
+        if (counts.size === 0) {
+            container.innerHTML = '<span style="font-size:12px; color:var(--text-secondary);">No edges on canvas yet.</span>';
+            return;
+        }
+        const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+        container.innerHTML = sorted.map(([lbl, count]) => {
+            const isHidden = hiddenEdgeLabels.has(lbl);
+            return `<button type="button" class="edge-chip ${isHidden ? 'dimmed' : 'active'}" data-edge-filter="${escapeHtml(lbl)}">${escapeHtml(lbl)} (${count})</button>`;
+        }).join('');
+    }
+
+    window.toggleEdgeFilterPopover = function() {
+        const pop = document.getElementById('edge-filter-popover');
+        if (!pop) return;
+        refreshEdgeFilterChips();
+        pop.classList.toggle('open');
+    };
+
+    window.resetEdgeFilters = function() {
+        hiddenEdgeLabels.clear();
+        applyEdgeVisibility();
+        refreshEdgeFilterChips();
+    };
+
+    window.exportGraphPng = function() {
+        if (!cy) return;
+        const pngDataUrl = cy.png({ bg: '#f5f5f7', full: true, scale: 2 });
+        const link = document.createElement('a');
+        link.href = pngDataUrl;
+        link.download = `opencyc-graph-${Date.now()}.png`;
+        link.click();
+        showToast('Exported graph PNG snapshot');
+    };
+
+    window.exportGraphJson = function() {
+        if (!cy) return;
+        const visibleNodes = cy.nodes().not('.hidden-element').map(n => n.data());
+        const visibleEdges = cy.edges().not('.hidden-element').map(e => e.data());
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), nodes: visibleNodes, edges: visibleEdges }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `opencyc-subgraph-${Date.now()}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Exported ${visibleNodes.length} nodes & ${visibleEdges.length} edges`);
+    };
+
+    // --- HEALTH & ONTOLOGY STATS MODAL --- //
+    async function refreshHealthStatus() {
+        const dot = document.getElementById('health-dot');
+        const label = document.getElementById('health-label');
+        if (!dot || !label) return;
+        try {
+            const res = await fetch('api/health');
+            const data = await res.json();
+            if (res.ok && data.status === 'ok') {
+                dot.className = 'status-dot ok';
+                label.textContent = `Live · ${data.latencyMs}ms`;
+            } else {
+                dot.className = 'status-dot error';
+                label.textContent = 'Offline';
+            }
+        } catch (e) {
+            dot.className = 'status-dot error';
+            label.textContent = 'Offline';
+        }
+    }
+
+    window.openStatsModal = async function() {
+        const modal = document.getElementById('stats-modal');
+        const body = document.getElementById('stats-modal-body');
+        if (!modal || !body) return;
+        modal.classList.add('open');
+        body.innerHTML = '<div class="empty-state">Loading live Neo4j ontology metrics...</div>';
+        try {
+            const [healthRes, statsRes] = await Promise.all([fetch('api/health'), fetch('api/stats')]);
+            const health = await healthRes.json();
+            const stats = await statsRes.json();
+            if (!statsRes.ok) throw new Error(stats.error || 'Failed to load stats');
+
+            const relRows = (stats.topRelationshipTypes || []).map(r => `
+                <tr><th>${escapeHtml(r.type)}</th><td style="text-align:right; font-variant-numeric:tabular-nums; font-weight:600;">${escapeHtml(r.count.toLocaleString())}</td></tr>
+            `).join('');
+
+            body.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Neo4j Status</div>
+                        <div class="stat-tile-value" style="font-size:16px; color:${health.status === 'ok' ? 'var(--success-color)' : 'var(--danger-color)'};">${health.status === 'ok' ? 'Connected' : 'Disconnected'} (${escapeHtml(health.latencyMs)}ms)</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Total Concepts</div>
+                        <div class="stat-tile-value">${escapeHtml((stats.conceptCount || 0).toLocaleString())}</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Relationships</div>
+                        <div class="stat-tile-value">${escapeHtml((stats.relationshipCount || 0).toLocaleString())}</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-label">Vector Embedded</div>
+                        <div class="stat-tile-value">${escapeHtml(stats.embeddingCoveragePct)}%</div>
+                        <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, Number(stats.embeddingCoveragePct) || 0)}%;"></div></div>
+                    </div>
+                </div>
+                <div class="detail-card" style="padding: 12px 16px;">
+                    <div class="control-label" style="margin-bottom: 8px;">Top Relationship Types</div>
+                    <table class="props-table">${relRows || '<tr><td colspan="2">No relationships found.</td></tr>'}</table>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+                    <a href="api/openapi.json" target="_blank" rel="noopener noreferrer" class="wiki-link">View OpenAPI 3.1 Spec ↗</a>
+                    <button type="button" class="secondary" style="flex:0 0 auto; padding:6px 12px; font-size:12px;" onclick="openStatsModal()">Refresh</button>
+                </div>
+            `;
+        } catch (err) {
+            body.innerHTML = `<div style="color:var(--danger-color); font-size:13px;">Unable to load ontology statistics: ${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    window.closeStatsModal = function() {
+        const modal = document.getElementById('stats-modal');
+        if (modal) modal.classList.remove('open');
+    };
 
     function showLoader(show) { document.getElementById('loader').style.display = show ? 'block' : 'none'; }
     function handleKeyPress(e) { if (e.key === 'Enter') searchConcept(); }
@@ -924,6 +1632,12 @@ SOFTWARE.
             }
 
             if (target.isNode()) {
+                // Shift+click sets comparison target without replacing the active source concept
+                if (evt.originalEvent && evt.originalEvent.shiftKey && activeConcept && target.id() !== activeConcept) {
+                    window.setProofTarget(target.id());
+                    return;
+                }
+
                 cy.elements().removeClass('hidden-element');
                 const neighborhood = target.neighborhood().add(target);
                 cy.elements().not(neighborhood).addClass('hidden-element');
@@ -933,6 +1647,7 @@ SOFTWARE.
                 const rawProps = target.data('properties') || {};
 
                 activeConcept = target.id();
+                syncUrlState({ concept: activeConcept });
                 document.getElementById('selected-concept-name').textContent = name;
                 infControls.style.display = 'block';
                 infEmpty.style.display = 'none';
@@ -974,12 +1689,18 @@ SOFTWARE.
 
                 contentContainer.innerHTML = `
                     <div class="detail-card">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                             <div>
                                 <span class="badge">Concept Node</span>
                                 <div class="concept-title">${escapeHtml(name)}</div>
                             </div>
                             <button type="button" class="hide-node-btn" data-hide-node="${escapeHtml(target.id())}" title="Hide from Graph">Hide</button>
+                        </div>
+                        <div class="node-actions-row">
+                            <input type="text" id="node-edge-filter" placeholder="Edge filter (e.g. SUBCLASSOF)" style="flex:1 1 130px; padding:5px 9px; font-size:11px; border-radius:8px;">
+                            <button type="button" class="node-action-btn" data-expand-more="${escapeHtml(target.id())}" title="Expand next batch of neighbors">Expand +</button>
+                            <button type="button" class="node-action-btn" data-set-target="${escapeHtml(target.id())}" title="Use as Targeted Analysis target">Set Target</button>
+                            <button type="button" class="node-action-btn" data-copy-link="${escapeHtml(target.id())}" title="Copy shareable URL">Share</button>
                         </div>
                     </div>
                     <div class="detail-card" style="padding: 10px 20px;">
@@ -1168,7 +1889,9 @@ SOFTWARE.
                 cy.remove(cy.elements());
                 cy.add(data);
             });
+            hiddenEdgeLabels.clear();
             updateNodeWeights();
+            refreshEdgeFilterChips();
             cy.layout(getLayoutConfig()).run();
             applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
@@ -1187,22 +1910,35 @@ SOFTWARE.
             if (!Array.isArray(data) || data.length === 0) return;
             cy.add(data);
             updateNodeWeights();
+            applyEdgeVisibility();
+            refreshEdgeFilterChips();
             cy.layout(getLayoutConfig()).run();
             applyNodeImages();
         } catch (e) { console.error(e); } finally { showLoader(false); }
     }
 
-    async function expandNode(name) {
+    async function expandNode(name, options = {}) {
         showLoader(true);
         try {
-            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, skip: 0, limit: SEARCH_LIMIT }) });
+            const payload = {
+                name: name,
+                skip: options.skip || 0,
+                limit: options.limit || SEARCH_LIMIT
+            };
+            if (options.edgeTypes && options.edgeTypes.length > 0) {
+                payload.edgeTypes = options.edgeTypes;
+            }
+            const response = await fetch('api/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
-            if (!Array.isArray(data) || data.length === 0) return;
+            if (!Array.isArray(data) || data.length === 0) return 0;
+            const beforeCount = cy.elements().length;
             cy.add(data);
+            const addedCount = cy.elements().length - beforeCount;
             updateNodeWeights();
+            refreshEdgeFilterChips();
             
-            return new Promise(resolve => {
+            await new Promise(resolve => {
                 const layout = cy.layout(getLayoutConfig());
                 layout.on('layoutstop', () => {
                     applyNodeImages();
@@ -1210,7 +1946,8 @@ SOFTWARE.
                 });
                 layout.run();
             });
-        } catch (e) { console.error(e); } finally { showLoader(false); }
+            return addedCount;
+        } catch (e) { console.error(e); return 0; } finally { showLoader(false); }
     }
 
     window.triggerNodeSearch = function(e, nodeName) {
@@ -1488,7 +2225,7 @@ SOFTWARE.
             const defaultId = escapeHtml(activeConcept || 'Animal');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group" style="flex:2;"><label>Target Entity ID</label><input type="text" id="gr-entity" value="${defaultId}"></div>
+                    <div class="form-group" style="flex:2;"><label>Target Entity ID</label><input type="text" id="gr-entity" data-autocomplete="concept" autocomplete="off" value="${defaultId}"></div>
                     <div class="form-group" style="flex:1;"><label>Depth (Hops)</label><input type="number" id="gr-depth" value="1" min="1" max="2"></div>
                 </div>
                 <div class="form-row" style="margin-top:8px;">
@@ -1496,12 +2233,13 @@ SOFTWARE.
                     <div class="form-group"><label>Exclude Edges (comma sep)</label><input type="text" id="gr-exclude" placeholder="e.g. CONCEPT_IN_SYSTEM"></div>
                 </div>
             `;
-        } else if (action === 'connect') {
+        } else if (action === 'connect' || action === 'reason') {
             const defaultSource = escapeHtml(activeConcept || 'Dog');
+            const defaultTarget = escapeHtml(document.getElementById('proof-target').value.trim() || 'Cat');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group"><label>Entity A</label><input type="text" id="gr-ent1" value="${defaultSource}"></div>
-                    <div class="form-group"><label>Entity B</label><input type="text" id="gr-ent2" value="Cat"></div>
+                    <div class="form-group"><label>Entity A</label><input type="text" id="gr-ent1" data-autocomplete="concept" autocomplete="off" value="${defaultSource}"></div>
+                    <div class="form-group"><label>Entity B</label><input type="text" id="gr-ent2" data-autocomplete="concept" autocomplete="off" value="${defaultTarget}"></div>
                 </div>
             `;
         } else if (action === 'hybrid_search') {
@@ -1509,28 +2247,38 @@ SOFTWARE.
             container.innerHTML = `
                 <div class="form-row">
                     <div class="form-group" style="flex:2;"><label>Vector Search Term</label><input type="text" id="gr-hybrid-term" value="Wild canine"></div>
-                    <div class="form-group" style="flex:2;"><label>Logic Constraint (Ancestor Node)</label><input type="text" id="gr-hybrid-node" value="${defaultConstraint}"></div>
+                    <div class="form-group" style="flex:2;"><label>Logic Constraint (Ancestor Node)</label><input type="text" id="gr-hybrid-node" data-autocomplete="concept" autocomplete="off" value="${defaultConstraint}"></div>
                 </div>
             `;
         } else if (action === 'implicit_edges') {
             const defaultConcept = escapeHtml(activeConcept || 'Dog');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-implicit-concept" value="${defaultConcept}"></div>
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-implicit-concept" data-autocomplete="concept" autocomplete="off" value="${defaultConcept}"></div>
                 </div>
             `;
         } else if (action === 'non_monotonic') {
             const defaultConcept = escapeHtml(activeConcept || 'Penguin');
             container.innerHTML = `
                 <div class="form-row">
-                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-non-concept" value="${defaultConcept}"></div>
+                    <div class="form-group"><label>Target Concept</label><input type="text" id="gr-non-concept" data-autocomplete="concept" autocomplete="off" value="${defaultConcept}"></div>
                 </div>
             `;
         }
     };
+    window.visualizeGraphragResult = async function() {
+        if (!lastGraphragNodes || lastGraphragNodes.length === 0) return;
+        closeGraphragPanel();
+        await highlightPathInGraph(lastGraphragNodes);
+        showToast(`Visualized ${lastGraphragNodes.length} concepts from GraphRAG`);
+    };
+
     window.executeGraphrag = async function() {
         const action = document.getElementById('graphrag-action').value;
         const outBox = document.getElementById('graphrag-results-container');
+        const vizBtn = document.getElementById('graphrag-visualize-btn');
+        if (vizBtn) vizBtn.style.display = 'none';
+        lastGraphragNodes = [];
         outBox.textContent = 'Transmitting POST /api/agent/graphrag...';
 
         let params = {};
@@ -1547,7 +2295,7 @@ SOFTWARE.
             const exc = document.getElementById('gr-exclude').value.trim();
             if (inc) params.includeEdges = inc.split(',').map(s=>s.trim()).filter(Boolean);
             if (exc) params.excludeEdges = exc.split(',').map(s=>s.trim()).filter(Boolean);
-        } else if (action === 'connect') {
+        } else if (action === 'connect' || action === 'reason') {
             params.entities = [document.getElementById('gr-ent1').value, document.getElementById('gr-ent2').value];
         } else if (action === 'hybrid_search') {
             params.searchTerm = document.getElementById('gr-hybrid-term').value;
@@ -1568,6 +2316,10 @@ SOFTWARE.
             try {
                 const data = JSON.parse(text);
                 outBox.textContent = JSON.stringify(data, null, 2);
+                if (Array.isArray(data.graphNodes) && data.graphNodes.length > 0) {
+                    lastGraphragNodes = data.graphNodes;
+                    if (vizBtn) vizBtn.style.display = 'inline-block';
+                }
             } catch (err) {
                 outBox.innerHTML = '<span style="color: var(--danger-color);">Server returned invalid JSON (HTTP ' + escapeHtml(response.status) + '). Raw response:<br><br>' + escapeHtml(text) + '</span>';
             }
@@ -1577,8 +2329,29 @@ SOFTWARE.
     };
 
     window.onload = async () => {
+        refreshHealthStatus();
+        const urlParams = new URLSearchParams(window.location.search);
+        const deepConcept = urlParams.get('concept');
+        const deepSource = urlParams.get('source');
+        const deepTarget = urlParams.get('target');
+        const deepMode = urlParams.get('mode');
+
         await loadInitialGraph();
-        if (cy) cy.resize();
+        if (cy) {
+            cy.resize();
+            refreshEdgeFilterChips();
+        }
+
+        if (deepSource && deepTarget) {
+            await window.handleNodeClick(deepSource);
+            const proofInput = document.getElementById('proof-target');
+            if (proofInput) proofInput.value = deepTarget;
+            if (['explain', 'lca', 'contradiction', 'similarity'].includes(deepMode)) {
+                explainRelationship(deepMode);
+            }
+        } else if (deepConcept) {
+            await window.handleNodeClick(deepConcept);
+        }
     };
 
     let heatmapEnabled = false;

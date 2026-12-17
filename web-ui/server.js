@@ -32,6 +32,7 @@ const { driver } = require('./services/neo4j');
 const exploreRoutes = require('./routes/explore');
 const inferenceRoutes = require('./routes/inference');
 const graphragRoutes = require('./routes/graphrag');
+const systemRoutes = require('./routes/system');
 
 // Helper to resolve the machine's local network IP address
 function getLocalIpAddress() {
@@ -165,8 +166,12 @@ app.use(express.static(path.join(__dirname, 'public'), {
     etag: true
 }));
 
-// Mount API routes with rate limiting
-app.use('/api', apiRateLimiter);
+// Mount health & system routes (health check exempt from API rate limiting for container probes)
+app.use('/api', (req, res, next) => {
+    if (req.path === '/health') return next();
+    return apiRateLimiter(req, res, next);
+});
+app.use('/api', systemRoutes);
 app.use('/api/explore', exploreRoutes);
 app.use('/api/inference', inferenceRoutes);
 app.use('/api/agent/graphrag', graphragRoutes);

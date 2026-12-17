@@ -128,6 +128,103 @@ def write_embeddings_batch(tx, records):
     tx.run(query, records=records)
 
 
+def fetch_nodes_to_embed(tx, last_name: str, limit: int, skip_existing: bool):
+    """Fetches a keyset-paginated batch of CycConcept nodes from Neo4j for embedding."""
+    where_clauses = []
+    params: Dict[str, Any] = {"limit": limit}
+    if skip_existing:
+        where_clauses.append("n.embedding IS NULL")
+    if last_name is not None:
+        where_clauses.append("n.name > $last_name")
+        params["last_name"] = last_name
+
+    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+    query = f"""
+    MATCH (n:CycConcept)
+    {where_sql}
+    RETURN n.name AS name, coalesce(n.comment, '') AS comment
+    ORDER BY n.name ASC
+    LIMIT $limit
+    """
+    return [{"name": r["name"], "comment": r["comment"]} for r in tx.run(query, **params)]
+
+
+def run_embedding_pipeline(session, embed_batch_size: int, skip_existing: bool, final_nodes=None):
+    """Generates and writes 384-dim cosine embeddings with optional resumable skip-existing mode."""
+    print("\n   --- Generating Vector Embeddings ---")
+    try:
+        from sentence_transformers import SentenceTransformer
+
+        print("   Loading 'all-MiniLM-L6-v2' model...")
+        model = SentenceTransformer("all-MiniLM-L6-v2")
+    except ImportError:
+        print("   ERROR: sentence-transformers not installed.")
+        print("   Please run `uv pip install sentence-transformers torch`")
+        return
+
+    try:
+        session.execute_write(
+            lambda tx: tx.run(
+                "CREATE VECTOR INDEX node_embedding IF NOT EXISTS "
+                "FOR (n:CycConcept) ON (n.embedding) "
+                "OPTIONS {indexConfig: { `vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}"
+            )
+        )
+    except Exception as e:
+        print(f"   Note: Could not create vector index (might already exist or Neo4j version doesn't support it): {e}")
+
+    if final_nodes is not None and not skip_existing:
+        embed_data = []
+        for node in final_nodes:
+            name = node.get("name", "")
+            comment = node.get("properties", {}).get("comment", "")
+            text_to_embed = f"{name} {comment}".strip()
+            if text_to_embed:
+                embed_data.append({"name": name, "text": text_to_embed})
+
+        total_emb_batches = math.ceil(len(embed_data) / embed_batch_size) if embed_data else 0
+        for i, batch in enumerate(chunker(embed_data, embed_batch_size), 1):
+            texts = [b["text"] for b in batch]
+            embeddings = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+            records = [
+                {"name": b["name"], "embedding": emb.tolist()}
+                for b, emb in zip(batch, embeddings)
+            ]
+            session.execute_write(write_embeddings_batch, records)
+            print(f"   -> Embedded batch {i}/{total_emb_batches}")
+        print("   -> Finished generating embeddings.")
+        return
+
+    # Resumable / embed-only mode: stream directly from Neo4j via indexed keyset pagination
+    last_name = None
+    batch_num = 0
+    total_embedded = 0
+    while True:
+        rows = session.execute_read(fetch_nodes_to_embed, last_name, embed_batch_size, skip_existing)
+        if not rows:
+            break
+        last_name = rows[-1]["name"]
+        batch = []
+        for row in rows:
+            text_to_embed = f"{row['name']} {row['comment']}".strip()
+            if text_to_embed:
+                batch.append({"name": row["name"], "text": text_to_embed})
+
+        if batch:
+            batch_num += 1
+            texts = [b["text"] for b in batch]
+            embeddings = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+            records = [
+                {"name": b["name"], "embedding": emb.tolist()}
+                for b, emb in zip(batch, embeddings)
+            ]
+            session.execute_write(write_embeddings_batch, records)
+            total_embedded += len(records)
+            print(f"   -> Embedded batch {batch_num} ({total_embedded} nodes total)")
+
+    print(f"   -> Finished generating embeddings ({total_embedded} nodes updated).")
+
+
 # --- RDF Export Function ---
 
 
@@ -180,13 +277,27 @@ def export_converted_rdf(final_nodes, remapped_edges, output_path):
 
 
 def ingest_ontology(args):
-    if args.do_neo4j and not args.neo4j_password:
+    needs_neo4j = args.do_neo4j or args.embed_only
+    if needs_neo4j and not args.neo4j_password:
         print(
             "ERROR: Neo4j password is required. Set the NEO4J_PASSWORD environment variable "
             "or pass --neo4j-password.",
             file=sys.stderr,
         )
         sys.exit(1)
+
+    if args.embed_only:
+        print("--- Running in --embed-only mode (skipping OWL parsing) ---")
+        with GraphDatabase.driver(args.neo4j_uri, auth=(args.neo4j_user, args.neo4j_password)) as driver:
+            with driver.session() as session:
+                run_embedding_pipeline(
+                    session,
+                    embed_batch_size=args.embed_batch_size,
+                    skip_existing=args.skip_existing,
+                    final_nodes=None,
+                )
+        print("\nEmbedding Pipeline Complete!")
+        return
 
     g = Graph()
     print(f"\n1. Decompressing and parsing '{args.input_file}'...")
@@ -347,50 +458,12 @@ def ingest_ontology(args):
                     print(f"   -> Created {len(edges)} [{rel_type}] relationships.")
 
                 if args.embed:
-                    print("\n   --- Generating Vector Embeddings ---")
-                    try:
-                        from sentence_transformers import SentenceTransformer
-
-                        print("   Loading 'all-MiniLM-L6-v2' model...")
-                        model = SentenceTransformer("all-MiniLM-L6-v2")
-                    except ImportError:
-                        print("   ERROR: sentence-transformers not installed.")
-                        print("   Please run `uv pip install sentence-transformers torch`")
-                        return
-
-                    try:
-                        session.execute_write(
-                            lambda tx: tx.run(
-                                "CREATE VECTOR INDEX node_embedding IF NOT EXISTS "
-                                "FOR (n:CycConcept) ON (n.embedding) "
-                                "OPTIONS {indexConfig: { `vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}"
-                            )
-                        )
-                    except Exception as e:
-                        print(f"   Note: Could not create vector index (might already exist or Neo4j version doesn't support it): {e}")
-
-                    embed_data = []
-                    for node in final_nodes:
-                        name = node.get("name", "")
-                        comment = node.get("properties", {}).get("comment", "")
-                        text_to_embed = f"{name} {comment}".strip()
-                        if text_to_embed:
-                            embed_data.append({"name": name, "text": text_to_embed})
-
-                    embed_batch_size = 500
-                    total_emb_batches = math.ceil(len(embed_data) / embed_batch_size) if embed_data else 0
-                    for i, batch in enumerate(chunker(embed_data, embed_batch_size), 1):
-                        # Compute embeddings outside the Neo4j transaction to avoid holding DB locks
-                        # and to avoid re-running ML inference if Neo4j retries a transient error
-                        texts = [b["text"] for b in batch]
-                        embeddings = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-                        records = [
-                            {"name": b["name"], "embedding": emb.tolist()}
-                            for b, emb in zip(batch, embeddings)
-                        ]
-                        session.execute_write(write_embeddings_batch, records)
-                        print(f"   -> Embedded batch {i}/{total_emb_batches}")
-                    print("   -> Finished generating embeddings.")
+                    run_embedding_pipeline(
+                        session,
+                        embed_batch_size=args.embed_batch_size,
+                        skip_existing=args.skip_existing,
+                        final_nodes=final_nodes,
+                    )
     else:
         print("--- Skipping Neo4j export ---")
 
@@ -402,7 +475,7 @@ def ingest_ontology(args):
     print("\nExtraction and Ingestion Complete!")
 
 
-if __name__ == "__main__":
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Process and export the OpenCyc ontology.")
 
     # Export Target Flags
@@ -410,6 +483,16 @@ if __name__ == "__main__":
     parser.add_argument("--rdf", action="store_true", help="Export the parsed data to a serialized RDF (Turtle) file")
     parser.add_argument("--all", action="store_true", help="Export to all available targets (Neo4j and RDF)")
     parser.add_argument("--embed", action="store_true", help="Generate and export vector embeddings to Neo4j")
+    parser.add_argument(
+        "--embed-only",
+        action="store_true",
+        help="Skip OWL parsing/import and generate vector embeddings directly from existing Neo4j nodes",
+    )
+    parser.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="Skip nodes that already have an embedding property (enables resumable embedding runs)",
+    )
 
     # Configuration Arguments (prefer environment variables over CLI flags for secrets)
     parser.add_argument("--input-file", default="../opencyc-src/opencyc-latest.owl.gz", help="Path to the input OpenCyc OWL file")
@@ -430,17 +513,21 @@ if __name__ == "__main__":
         help="Neo4j password (prefer setting $NEO4J_PASSWORD environment variable)",
     )
     parser.add_argument("--batch-size", type=positive_int, default=5000, help="Batch size for Neo4j write operations")
+    parser.add_argument("--embed-batch-size", type=positive_int, default=500, help="Batch size for vector embedding generation")
+    return parser
 
-    args = parser.parse_args()
 
-    # Determine final export flags
+def resolve_export_flags(args: argparse.Namespace) -> argparse.Namespace:
     args.do_neo4j = args.neo4j or args.all
     args.do_rdf = args.rdf or args.all
 
-    # If no specific target was requested, default to Neo4j only
-    if not args.do_neo4j and not args.do_rdf:
+    if not args.do_neo4j and not args.do_rdf and not args.embed_only:
         print("No export target specified. Defaulting to Neo4j export only.")
         args.do_neo4j = True
         args.do_rdf = False
+    return args
 
-    ingest_ontology(args)
+
+if __name__ == "__main__":
+    parsed_args = resolve_export_flags(build_parser().parse_args())
+    ingest_ontology(parsed_args)

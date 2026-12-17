@@ -83,7 +83,11 @@ router.post('/', async (req, res) => {
                     }
                 }
 
-                return res.json({ contextType: 'entity_resolution', matches: entities });
+                return res.json({
+                    contextType: 'entity_resolution',
+                    matches: entities,
+                    graphNodes: entities.map(e => e.entityId).filter(Boolean)
+                });
             }
 
             case 'subgraph': {
@@ -137,12 +141,15 @@ router.post('/', async (req, res) => {
                 });
 
                 const baselineComment = result.records.length > 0 ? result.records[0].get('baselineComment') : '';
+                const graphNodeSet = new Set([resolved.exactName]);
                 const triplets = result.records
                     .filter(r => r.get('subject') && r.get('object'))
                     .map(r => {
                         const sub = r.get('subject');
                         const pred = (r.get('predicate') || 'related to').replace(/_/g, ' ').toLowerCase();
                         const obj = r.get('object');
+                        graphNodeSet.add(sub);
+                        graphNodeSet.add(obj);
                         return `The concept "${sub}" ${pred} the concept "${obj}".`;
                     });
 
@@ -150,7 +157,8 @@ router.post('/', async (req, res) => {
                     contextType: 'knowledge_subgraph',
                     targetEntity: resolved.exactName,
                     definition: baselineComment || 'Axiomatic concept.',
-                    factsText: triplets.join('\n')
+                    factsText: triplets.join('\n'),
+                    graphNodes: [...graphNodeSet].slice(0, 30)
                 });
             }
 
@@ -208,9 +216,11 @@ router.post('/', async (req, res) => {
                     });
                 }
 
+                const graphNodeSet = new Set();
                 const paths = result.records.map(record => {
                     const nodeChain = record.get('nodeChain');
                     const relChain = record.get('relChain');
+                    nodeChain.forEach(n => graphNodeSet.add(n));
 
                     let dynamicStringPath = nodeChain[0];
                     for (let i = 0; i < relChain.length; i++) {
@@ -223,6 +233,7 @@ router.post('/', async (req, res) => {
                     contextType: 'relationship_bridge',
                     connected: true,
                     pathStrings: paths,
+                    graphNodes: [...graphNodeSet],
                     depth: result.records[0].get('relChain').length
                 });
             }
@@ -264,18 +275,21 @@ router.post('/', async (req, res) => {
                     }
 
                     let synthesizedContext = '### OPEN_CYC KNOWLEDGE BASE CONTEXT ###\n\n';
+                    const graphNodeSet = new Set();
 
                     for (const record of vResult.records) {
                         const entityId = record.get('entityId');
                         const comment = record.get('comment') || 'Axiomatic concept.';
                         const centrality = record.get('centrality').toNumber();
                         const rels = (record.get('rels') || []).filter(Boolean);
+                        graphNodeSet.add(entityId);
 
                         synthesizedContext += `Concept: ${entityId}\nDefinition: ${comment}\nGraph Centrality: ${centrality} connections (Macro-Insight)\n`;
 
                         if (rels.length > 0) {
                             synthesizedContext += 'Key Relationships:\n';
                             rels.forEach(r => {
+                                graphNodeSet.add(r.relatedEntity);
                                 synthesizedContext += `- ${entityId} --[${r.relType}]--> ${r.relatedEntity}\n`;
                             });
                         }
@@ -284,7 +298,8 @@ router.post('/', async (req, res) => {
 
                     return res.json({
                         contextType: 'qa_synthesized',
-                        contextBlock: synthesizedContext.trim()
+                        contextBlock: synthesizedContext.trim(),
+                        graphNodes: [...graphNodeSet].slice(0, 25)
                     });
                 } catch (e) {
                     console.error('[GraphRAG] QA Context Error:', e);
@@ -333,7 +348,11 @@ router.post('/', async (req, res) => {
                         similarityScore: r.get('score'),
                         logicalDepthToConstraint: r.get('logicDepth').toNumber()
                     }));
-                    return res.json({ contextType: 'hybrid_search', matches });
+                    return res.json({
+                        contextType: 'hybrid_search',
+                        matches,
+                        graphNodes: [constraintResolved.exactName, ...matches.map(m => m.concept)]
+                    });
                 } catch (e) {
                     console.error('[GraphRAG] Hybrid Search Error:', e);
                     return res.status(500).json({ error: 'Hybrid search failed.' });
@@ -371,7 +390,11 @@ router.post('/', async (req, res) => {
                         target: r.get('target'),
                         reason: `Logically inherited from ancestor '${r.get('reason')}'`
                     }));
-                    return res.json({ contextType: 'implicit_edges', inferredEdges: edges });
+                    return res.json({
+                        contextType: 'implicit_edges',
+                        inferredEdges: edges,
+                        graphNodes: [resolved.exactName, ...edges.map(e => e.target)]
+                    });
                 } catch (e) {
                     console.error('[GraphRAG] Implicit Edges Error:', e);
                     return res.status(500).json({ error: 'Implicit edge generation failed.' });
@@ -414,11 +437,127 @@ router.post('/', async (req, res) => {
                         status: r.get('isOverridden') ? 'OVERRIDDEN' : 'INHERITED',
                         sourceOfTruth: r.get('isOverridden') ? r.get('overriddenBy') : r.get('source')
                     }));
-                    return res.json({ contextType: 'non_monotonic', properties });
+                    return res.json({
+                        contextType: 'non_monotonic',
+                        properties,
+                        graphNodes: [resolved.exactName, ...new Set(properties.map(p => p.sourceOfTruth).filter(Boolean))]
+                    });
                 } catch (e) {
                     console.error('[GraphRAG] Non-Monotonic Error:', e);
                     return res.status(500).json({ error: 'Non-monotonic logic failed.' });
                 }
+            }
+
+            case 'reason': {
+                const rawSource = Array.isArray(params.entities) ? params.entities[0] : params.source;
+                const rawTarget = Array.isArray(params.entities) ? params.entities[1] : params.target;
+                const source = asNonEmptyString(rawSource);
+                const target = asNonEmptyString(rawTarget);
+                if (!source || !target) {
+                    return res.status(400).json({ error: 'reason requires source and target (or entities: [source, target]).' });
+                }
+
+                const [sourceResolved, targetResolved] = await Promise.all([
+                    resolveConcept(session, source),
+                    resolveConcept(session, target)
+                ]);
+                if (!sourceResolved || !targetResolved) {
+                    return res.json({
+                        contextType: 'reasoning_bundle',
+                        resolved: { source: sourceResolved ? sourceResolved.exactName : null, target: targetResolved ? targetResolved.exactName : null },
+                        summary: 'One or both concepts could not be resolved in the OpenCyc ontology.'
+                    });
+                }
+
+                const [pathsRes, contradictionRes, lcaRes, traitsRes] = await Promise.all([
+                    sourceResolved.nodeId === targetResolved.nodeId
+                        ? Promise.resolve({ records: [] })
+                        : session.run(`
+                            MATCH (s), (t)
+                            WHERE elementId(s) = $sourceId AND elementId(t) = $targetId
+                            MATCH path = allShortestPaths((s)-[*1..4]-(t))
+                            RETURN [n IN nodes(path) | coalesce(n.name, n.id)] AS nodeChain,
+                                   [r IN relationships(path) | coalesce(r.label, type(r))] AS relChain
+                            LIMIT 3
+                        `, { sourceId: sourceResolved.nodeId, targetId: targetResolved.nodeId }),
+                    session.run(`
+                        MATCH (a), (b)
+                        WHERE elementId(a) = $sourceId AND elementId(b) = $targetId
+                        MATCH (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..4]->(a_anc)
+                        WITH DISTINCT a_anc, b
+                        MATCH (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*0..4]->(b_anc)
+                        WITH DISTINCT a_anc, b_anc
+                        MATCH (a_anc)-[:DISJOINTWITH]-(b_anc)
+                        RETURN coalesce(a_anc.name, a_anc.id) AS aName, coalesce(b_anc.name, b_anc.id) AS bName
+                        LIMIT 1
+                    `, { sourceId: sourceResolved.nodeId, targetId: targetResolved.nodeId }),
+                    session.run(`
+                        MATCH (a), (b)
+                        WHERE elementId(a) = $sourceId AND elementId(b) = $targetId
+                        MATCH pathA = (a)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..4]->(ancestor:CycConcept)
+                        WHERE NOT toLower(coalesce(ancestor.name, '')) IN ['thing', 'entity', 'individual', 'collection', 'setormodelikeconcept']
+                        MATCH pathB = (b)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..4]->(ancestor)
+                        RETURN coalesce(ancestor.name, ancestor.id) AS lcaName, length(pathA) + length(pathB) AS totalDist
+                        ORDER BY totalDist ASC
+                        LIMIT 1
+                    `, { sourceId: sourceResolved.nodeId, targetId: targetResolved.nodeId }),
+                    session.run(`
+                        MATCH (c)
+                        WHERE elementId(c) IN [$sourceId, $targetId]
+                        MATCH (c)-[:TYPE|SUBCLASSOF|BROADER_TERM|BT*1..3]->(anc)
+                        WITH c, collect(DISTINCT coalesce(anc.name, anc.id))[0..6] AS ancestors
+                        RETURN coalesce(c.name, c.id) AS concept, c.comment AS definition, ancestors
+                    `, { sourceId: sourceResolved.nodeId, targetId: targetResolved.nodeId })
+                ]);
+
+                const graphNodeSet = new Set([sourceResolved.exactName, targetResolved.exactName]);
+                const pathStrings = pathsRes.records.map(record => {
+                    const nodeChain = record.get('nodeChain');
+                    const relChain = record.get('relChain');
+                    nodeChain.forEach(n => graphNodeSet.add(n));
+                    let str = nodeChain[0];
+                    for (let i = 0; i < relChain.length; i++) {
+                        str += ` --[${relChain[i]}]--> ${nodeChain[i + 1]}`;
+                    }
+                    return str;
+                });
+
+                const hasContradiction = contradictionRes.records.length > 0;
+                const contradictionDetail = hasContradiction
+                    ? `${contradictionRes.records[0].get('aName')} is disjoint with ${contradictionRes.records[0].get('bName')}`
+                    : null;
+
+                const lca = lcaRes.records.length > 0
+                    ? {
+                        concept: lcaRes.records[0].get('lcaName'),
+                        combinedDistance: lcaRes.records[0].get('totalDist').toNumber()
+                    }
+                    : null;
+                if (lca) graphNodeSet.add(lca.concept);
+
+                const profiles = traitsRes.records.map(r => ({
+                    concept: r.get('concept'),
+                    definition: r.get('definition') || 'Axiomatic concept.',
+                    ancestors: r.get('ancestors') || []
+                }));
+
+                const summaryParts = [
+                    `Compared "${sourceResolved.exactName}" and "${targetResolved.exactName}".`,
+                    lca ? `Lowest Common Ancestor: "${lca.concept}" (${lca.combinedDistance} hops).` : 'No specific non-trivial common ancestor found within 4 hops.',
+                    hasContradiction ? `Contradiction detected: ${contradictionDetail}.` : 'No disjointness contradiction detected.',
+                    pathStrings.length > 0 ? `Found ${pathStrings.length} shortest logical bridge path(s).` : 'No short path within 4 hops.'
+                ];
+
+                return res.json({
+                    contextType: 'reasoning_bundle',
+                    entities: [sourceResolved.exactName, targetResolved.exactName],
+                    summary: summaryParts.join(' '),
+                    contradiction: { detected: hasContradiction, detail: contradictionDetail },
+                    lowestCommonAncestor: lca,
+                    paths: pathStrings,
+                    profiles,
+                    graphNodes: [...graphNodeSet]
+                });
             }
 
             default:

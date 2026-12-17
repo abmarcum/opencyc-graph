@@ -8,17 +8,93 @@ const {
     MAX_TEXT_LENGTH,
     asNonEmptyString,
     parseBoundedInt,
+    sanitizeRelTypesList,
     stripInternalNodeProps
 } = require('../services/validation');
 
+// GET /api/explore/suggest?q=...&limit=8 - Fast indexed prefix autocomplete
+router.get('/suggest', async (req, res) => {
+    const q = asNonEmptyString(req.query.q, 100);
+    if (!q || q.length < 1) {
+        return res.json({ suggestions: [] });
+    }
+
+    const numLimit = parseBoundedInt(req.query.limit, 8, 1, 20);
+    if (numLimit === null) {
+        return res.status(400).json({ error: 'Invalid limit parameter.' });
+    }
+
+    const session = getReadSession();
+    try {
+        // Fast RANGE/TEXT index prefix lookup on lowercase_name
+        const prefixQuery = `
+            MATCH (n:CycConcept)
+            WHERE n.lowercase_name STARTS WITH toLower($q)
+            RETURN coalesce(n.name, n.id) AS name, n.guid AS guid, n.comment AS comment
+            LIMIT $limit
+        `;
+        const prefixRes = await session.run(prefixQuery, { q, limit: neo4j.int(numLimit) });
+        const suggestions = [];
+        const seen = new Set();
+
+        for (const r of prefixRes.records) {
+            const name = r.get('name');
+            if (name && !seen.has(name)) {
+                seen.add(name);
+                suggestions.push({
+                    name,
+                    guid: r.get('guid') || null,
+                    comment: r.get('comment') ? String(r.get('comment')).slice(0, 140) : ''
+                });
+            }
+        }
+
+        // Fill remaining slots with substring CONTAINS if prefix returned fewer than requested
+        if (suggestions.length < numLimit && q.length >= 2) {
+            const remaining = numLimit - suggestions.length;
+            const containsQuery = `
+                MATCH (n:CycConcept)
+                WHERE n.lowercase_name CONTAINS toLower($q)
+                  AND NOT n.lowercase_name STARTS WITH toLower($q)
+                RETURN coalesce(n.name, n.id) AS name, n.guid AS guid, n.comment AS comment
+                LIMIT $remaining
+            `;
+            const containsRes = await session.run(containsQuery, { q, remaining: neo4j.int(remaining) });
+            for (const r of containsRes.records) {
+                const name = r.get('name');
+                if (name && !seen.has(name)) {
+                    seen.add(name);
+                    suggestions.push({
+                        name,
+                        guid: r.get('guid') || null,
+                        comment: r.get('comment') ? String(r.get('comment')).slice(0, 140) : ''
+                    });
+                }
+            }
+        }
+
+        res.json({ suggestions });
+    } catch (error) {
+        console.error('[EXPLORE] Suggest Error:', error);
+        res.status(500).json({ error: 'Autocomplete lookup failed.' });
+    } finally {
+        await session.close();
+    }
+});
+
 router.post('/', async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const { searchTerm, name, useVector = false, skip = 0, limit = 50 } = body;
+    const { searchTerm, name, edgeTypes, useVector = false, skip = 0, limit = 50 } = body;
 
     const numSkip = parseBoundedInt(skip, 0, 0, 10000);
     const numLimit = parseBoundedInt(limit, 50, 1, 200);
     if (numSkip === null || numLimit === null) {
         return res.status(400).json({ error: 'Invalid pagination parameters.' });
+    }
+
+    const validEdgeTypes = edgeTypes !== undefined ? sanitizeRelTypesList(edgeTypes, 20) : [];
+    if (validEdgeTypes === null) {
+        return res.status(400).json({ error: 'Invalid edgeTypes parameter.' });
     }
 
     const session = getReadSession();
@@ -38,10 +114,11 @@ router.post('/', async (req, res) => {
                 return res.json([]);
             }
 
+            const relFilter = validEdgeTypes.length > 0 ? `:${validEdgeTypes.join('|')}` : '';
             cypherQuery = `
                 MATCH (n)
                 WHERE elementId(n) = $nodeId
-                OPTIONAL MATCH (n)-[r]-(m)
+                OPTIONAL MATCH (n)-[r${relFilter}]-(m)
                 RETURN n, r, m
                 SKIP $skip LIMIT $limit
             `;
